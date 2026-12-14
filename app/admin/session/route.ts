@@ -1,0 +1,66 @@
+import { NextRequest, NextResponse } from "next/server";
+import { api } from "../../api-origin";
+
+const cookie = "portfolio_admin";
+const options = {
+  httpOnly: true, secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const, path: "/admin/session",
+};
+const headers = { "Cache-Control": "private, no-store" };
+
+function empty(status: number, clear = false) {
+  const result = new NextResponse(null, { status, headers });
+  if (clear) result.cookies.set(cookie, "", { ...options, maxAge: 0 });
+  return result;
+}
+
+function upstream(path: string, init: RequestInit) {
+  if (!api || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$)/.test(api)) {
+    throw new Error("Invalid portfolio API origin");
+  }
+  return fetch(api + "/api/" + path, { ...init, cache: "no-store", redirect: "error" });
+}
+
+export async function GET(request: NextRequest) {
+  const token = request.cookies.get(cookie)?.value;
+  if (!token) return empty(401);
+  try {
+    const response = await upstream("visits", { headers: { Authorization: "Bearer " + token } });
+    if (!response.ok) return empty(response.status);
+    const report = await response.json();
+    const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+    return NextResponse.json({ ...report, expiresAt: exp * 1000 }, { headers });
+  } catch {
+    return empty(502);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (request.headers.get("origin") !== request.nextUrl.origin ||
+      request.headers.get("content-type") !== "application/json") return empty(403);
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload.action !== "string") return empty(400);
+  const { action, email, password, purpose, code } = payload;
+  if (!["login", "verify", "request-code", "register", "reset", "logout"].includes(action)) return empty(400);
+  const logout = action === "logout";
+  const token = request.cookies.get(cookie)?.value;
+  if (logout && !token) return empty(204, true);
+  try {
+    const response = await upstream("admin/" + action, {
+      method: "POST",
+      headers: logout ? { Authorization: "Bearer " + token } : { "Content-Type": "application/json" },
+      body: logout ? undefined : JSON.stringify({ email, password, purpose, code }),
+    });
+    if (logout) return empty(response.status === 401 ? 204 : response.status, true);
+    if (!response.ok || (action !== "login" && action !== "verify")) {
+      return empty(response.status, response.ok && (action === "reset" || action === "register"));
+    }
+    const session = await response.json();
+    if (!session.token || !session.expiresAt) return empty(502);
+    const result = empty(204);
+    result.cookies.set(cookie, session.token, { ...options, expires: new Date(session.expiresAt) });
+    return result;
+  } catch {
+    return empty(502, logout);
+  }
+}

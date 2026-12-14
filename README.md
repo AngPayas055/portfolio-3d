@@ -37,4 +37,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 Production builds use https://jmendiola-backend.onrender.com by default. Set NEXT_PUBLIC_API_URL in .env.development.local to http://localhost:4000 for local development. An explicit empty value disables API calls. Set FRONTEND_ORIGIN on Render to the exact public frontend origin without a trailing slash.
 
-Visit /admin and enter the configured admin email, then the six-digit code from Amazon SES. Configure the allowed address, signing secret and SES credentials on the backend only. Sessions last 30 minutes. Lock clears the report and requests logout.
+Visit /admin and choose Register to set a password for the configured admin inbox.
+Forgot password uses a separate email verification code. Email-only login is
+also available. The /admin/session server route forwards requests to the API,
+then stores its seven-day JWT in an HttpOnly cookie. Sign out revokes the session.
+Keep AWS credentials and OTP_SECRET on Render. No new Vercel secret is needed.

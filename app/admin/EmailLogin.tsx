@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { api } from "../api-origin";
 
-export type Session = { token: string; expiresAt: string };
+type Mode = "login" | "register" | "reset" | "code";
+const titles = { login: "Sign in", register: "Register", reset: "Reset password", code: "Sign in by email" };
 
-export default function EmailLogin({ onLogin }: { onLogin: (session: Session) => void }) {
+export default function EmailLogin({ onLogin }: { onLogin: () => void }) {
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
-  const [error, setError] = useState("");
-
+  const [message, setMessage] = useState("");
+  const needsPassword = mode === "login" || (sent && mode !== "code");
 
   useEffect(() => {
     if (!wait) return;
@@ -20,65 +21,93 @@ export default function EmailLogin({ onLogin }: { onLogin: (session: Session) =>
     return () => window.clearTimeout(timer);
   }, [wait]);
 
-  async function submit(code?: string) {
-    if (!api || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$)/.test(api)) {
-      setError("Configure an HTTPS API or a local development server.");
+  function select(next: Mode) {
+    setMode(next);
+    setSent(false);
+    setWait(0);
+    setMessage("");
+  }
+
+  async function submit(fields?: FormData) {
+    const request = !fields || (!sent && mode !== "login");
+    const action = request ? "request-code" : mode === "code" ? "verify" : mode;
+    const password = fields?.get("password");
+    if (sent && needsPassword && fields && password !== fields.get("confirm")) {
+      setMessage("The passwords do not match.");
       return;
     }
     setBusy(true);
-    setError("");
+    setMessage("");
     try {
-      const response = await fetch(api + "/api/admin/" + (code ? "verify" : "request-code"), {
+      const response = await fetch("/admin/session", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), code }),
-        cache: "no-store", redirect: "error",
+        body: JSON.stringify({
+          action, email: email.trim(), password, code: fields?.get("code"),
+          purpose: mode === "code" ? "login" : mode,
+        }),
       });
-      if (response.status === 429 || (!code && response.status === 202)) {
+      if (request && (response.status === 202 || response.status === 429)) {
         setSent(true);
         setWait(60);
-        if (response.status === 429) setError("Use your latest code or wait before requesting another.");
+        if (response.status === 429) setMessage("Use the latest code or wait to resend.");
+      } else if (response.status === 429) {
+        setMessage("Too many attempts. Use email sign-in or try again in 15 minutes.");
       } else if (response.status === 401) {
-        setError("Invalid or expired code. Check the latest email or request another code.");
+        setMessage(mode === "login" ? "Check your email and password." : "Invalid or expired code. Try the latest email.");
       } else if (response.status === 503) {
-        setError("Email sign-in is not configured on the server.");
-      } else if (code && response.ok) {
-        const session: Session = await response.json();
-        if (!session.token || !Number.isFinite(Date.parse(session.expiresAt))) throw new Error();
-        onLogin(session);
-      } else throw new Error();
+        setMessage("Sign-in is not configured on the server.");
+      } else if (!response.ok) {
+        setMessage("Could not complete this request. Please try again.");
+      } else if (mode === "register" || mode === "reset") {
+        select("login");
+        setMessage(mode === "register" ? "Account created. Sign in below." : "Password updated. Sign in again.");
+      } else onLogin();
     } catch {
-      setError("Could not complete sign-in. Check your connection and try again.");
+      setMessage("Check your connection and try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={event => {
+    <form key={mode + sent} method="post" onSubmit={event => {
       event.preventDefault();
-      const input = event.currentTarget.elements.namedItem("code") as HTMLInputElement | null;
-      const code = input?.value;
-      if (input) input.value = "";
-      void submit(code);
+      void submit(new FormData(event.currentTarget));
     }}>
-      {!sent ? <>
-        <label htmlFor="email">Admin email</label>
-        <input type="email" id="email" autoComplete="email" required maxLength={254}
-          value={email} disabled={busy} onChange={event => setEmail(event.target.value)} />
-      </> : <>
-        <p role="status">If {email} is the admin address, check your inbox for a six-digit code. It expires in 10 minutes.</p>
-        <label htmlFor="code">One-time code</label>
+      <h3>{titles[mode]}</h3>
+      <label htmlFor="email">Admin email</label>
+      <input type="email" id="email" name="email" autoComplete="username" required maxLength={254}
+        value={email} readOnly={sent} disabled={busy} onChange={event => setEmail(event.target.value)} />
+      {sent && <>
+        <p role="status">If eligible, you’ll receive a six-digit code. It expires in 10 minutes.</p>
+        <label htmlFor="code">Email code</label>
         <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}"
           maxLength={6} required disabled={busy} />
       </>}
-      <button disabled={busy}>{busy ? "Please wait…" : sent ? "Verify and view visits" : "Email me a code"} <ArrowUpRight size={18} /></button>
-      {sent && <div>
-        <button type="button" disabled={busy || wait > 0} onClick={() => submit()}>
+      {needsPassword && <>
+        <label htmlFor="password">{sent ? "New password (10–128 characters)" : "Password"}</label>
+        <input id="password" name="password" type="password" required minLength={10} maxLength={128}
+          autoComplete={sent ? "new-password" : "current-password"} disabled={busy} />
+        {sent && <>
+          <label htmlFor="confirm">Confirm password</label>
+          <input id="confirm" name="confirm" type="password" autoComplete="new-password" required disabled={busy} />
+        </>}
+      </>}
+      {message && <p role="status">{message}</p>}
+      <button disabled={busy}>{busy ? "Please wait…" : !sent && mode !== "login" ? "Email me a code" : titles[mode]} <ArrowUpRight size={18} /></button>
+      {mode === "login" ? <>
+        <div>
+          <button type="button" disabled={busy} onClick={() => select("register")}>Register</button>
+          <button type="button" disabled={busy} onClick={() => select("reset")}>Forgot password?</button>
+        </div>
+        <div><button type="button" disabled={busy} onClick={() => select("code")}>Sign in with an email code</button></div>
+        <p>You’ll stay signed in for seven days on this browser.</p>
+      </> : <div>
+        <button type="button" disabled={busy} onClick={() => select("login")}>Back to sign in</button>
+        {sent && <button type="button" disabled={busy || wait > 0} onClick={() => submit()}>
           {wait ? "Resend in " + wait + "s" : "Resend code"}
-        </button>
-        <button type="button" disabled={busy} onClick={() => { setSent(false); setError(""); }}>Change email</button>
+        </button>}
       </div>}
-      {error && <p role="alert">{error}</p>}
     </form>
   );
 }

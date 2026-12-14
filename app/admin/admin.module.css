@@ -13,7 +13,7 @@
 .top span, .page small, .page th { font: bold 12px monospace; text-transform: uppercase; letter-spacing: .1em }
 .top a:hover, .page em { color: var(--highlight) }
 .page h1 { font-size: clamp(44px, 7vw, 84px); font-weight: 700; margin: 16px 0 32px }
-.login { max-width: 490px; margin: 14vh auto 0 }
+.login { max-width: 490px; margin: 6vh auto 0 }
 .login form { display: grid; gap: 14px }
 .heading { margin-top: 48px }
 .page input, .page button, .page select {
@@ -60,3 +60,5 @@
 .login form > div button { background: transparent; color: var(--highlight); border: none; padding: 8px 0; font-size: 14px }
 .login form p { margin: 0; overflow-wrap: anywhere }
 .login input[inputmode=numeric] { font: 24px monospace; letter-spacing: .35em }
+.login h3 { font-size: 22px; font-weight: 600 }
+.login input[readonly] { opacity: .75 }

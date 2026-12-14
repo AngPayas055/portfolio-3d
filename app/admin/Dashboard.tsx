@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, RefreshCw } from "lucide-react";
-import { api } from "../api-origin";
-import EmailLogin, { type Session } from "./EmailLogin";
+
+import EmailLogin from "./EmailLogin";
 import styles from "./admin.module.css";
 
 type Visit = { at: string; session: string | null; browser: string; device: string };
-type Report = { total: number; visits: Visit[] };
+type Report = { expiresAt: number; total: number; visits: Visit[] };
 
 const timeZone = "Asia/Manila";
 const timestamp = new Intl.DateTimeFormat("en-PH", {
@@ -19,95 +19,81 @@ const day = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default function Dashboard() {
-  const session = useRef<Session | null>(null);
-  const expiry = useRef<number | undefined>(undefined);
   const pending = useRef<AbortController | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
 
-  const lock = useCallback(() => {
+  async function logout() {
     pending.current?.abort();
-    window.clearTimeout(expiry.current);
-    const active = session.current;
-    session.current = null;
-    if (active) {
-      void fetch(api + "/api/admin/logout", {
-        method: "POST", redirect: "error", keepalive: true,
-        headers: { Authorization: "Bearer " + active.token },
-      }).catch(() => {});
-    }
-    setSignedIn(false);
     setReport(null);
-    setBusy(false);
+    setBusy(true);
     setMessage("");
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener("pagehide", lock);
-    return () => {
-      window.removeEventListener("pagehide", lock);
-      pending.current?.abort();
-      window.clearTimeout(expiry.current);
-    };
-  }, [lock]);
-
-  function login(active: Session) {
-    setSignedIn(true);
-    session.current = active;
-    expiry.current = window.setTimeout(lock, Math.max(0, Date.parse(active.expiresAt) - Date.now()));
-    void load();
+    try {
+      const result = await fetch("/admin/session", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      if (!result.ok) throw new Error();
+    } catch {
+      setMessage("Could not confirm sign-out. Reconnect and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function load() {
-    const secret = session.current?.token;
-    if (!secret) return;
-    if (!api || (!api.startsWith("https://") && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(api))) {
-      setMessage("Configure an HTTPS API or a local development server.");
-      return;
-    }
+  const load = useCallback(async () => {
     const request = new AbortController();
     pending.current?.abort();
     pending.current = request;
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch(api + "/api/visits", {
-        headers: { Authorization: "Bearer " + secret },
-        cache: "no-store", redirect: "error", signal: request.signal,
-      });
+      const response = await fetch("/admin/session", { cache: "no-store", signal: request.signal });
       if (request.signal.aborted) return;
       if (response.status === 401) {
-        lock();
-        setMessage("Your session expired. Sign in again.");
+        setReport(null);
         return;
       }
       if (!response.ok) throw new Error();
-      const data: Report = await response.json();
-      if (request.signal.aborted) return;
-      if (!Array.isArray(data.visits) || !Number.isFinite(data.total)) throw new Error();
-      setReport(data);
+      const data = await response.json();
+      if (!request.signal.aborted) setReport(data);
     } catch {
-      if (!request.signal.aborted) setMessage("Could not load visits. Check the API and allowed frontend origin.");
+      if (!request.signal.aborted) setMessage("Could not load visits. Check your connection and try again.");
     } finally {
       if (!request.signal.aborted) setBusy(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) void load(); };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.clearTimeout(timer);
+      pending.current?.abort();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [load]);
+
+  useEffect(() => {
+    if (!report) return;
+    const timer = window.setTimeout(() => setReport(null), Math.max(0, report.expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [report]);
 
   return (
     <main className={styles.page}>
       <div className={styles.wrap}>
         <div className={styles.top}>
           <span>JM / PORTFOLIO</span>
-          {signedIn ? <button onClick={lock}><LockKeyhole size={15} /> Lock</button> :
+          {report ? <button onClick={logout}><LockKeyhole size={15} /> Sign out</button> :
             <Link href="/">Portfolio <ArrowUpRight size={16} /></Link>}
         </div>
         <div className={report ? styles.heading : styles.login}>
           <div className="kicker">PRIVATE / ANALYTICS</div>
           <h1>Visit history<em>.</em></h1>
-          {!signedIn && <EmailLogin onLogin={login} />}
-          {signedIn && !report && <button disabled={busy} onClick={load}>{busy ? "Loading visits..." : "Retry"}</button>}
+          {!report && (busy ? <p role="status">Checking session...</p> : <EmailLogin onLogin={load} />)}
           {message && <p role="alert">{message}</p>}
         </div>
         {report && <History report={report} busy={busy} refresh={load} />}
