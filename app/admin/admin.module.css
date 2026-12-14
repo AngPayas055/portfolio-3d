@@ -62,3 +62,15 @@
 .login input[inputmode=numeric] { font: 24px monospace; letter-spacing: .35em }
 .login h3 { font-size: 22px; font-weight: 600 }
 .login input[readonly] { opacity: .75 }
+.tabs { display: flex; gap: 8px; margin: 0 0 26px; border-bottom: 1px solid var(--line) }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; border-radius: 0; color: #b1bdb2 }
+.tabs button[aria-pressed=true] { color: var(--highlight); border-bottom-color: currentColor }
+.inbox { display: grid; gap: 16px }
+.inbox article { background: #18201a; border: 1px solid var(--line); border-radius: 10px; padding: clamp(18px, 3vw, 32px); min-width: 0; overflow-wrap: anywhere }
+.inbox article > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center }
+.inbox h3 { font-size: 22px; font-weight: 600 }
+.inbox a { display: inline-flex; align-items: center; gap: 8px; color: var(--highlight); margin-top: 8px; max-width: 100% }
+.inbox a:hover { text-decoration: underline }
+.inbox article p { font-size: 17px; color: #f2f3eb; line-height: 1.65; white-space: pre-wrap }
+.inbox time, .inbox span { font-size: 13px; color: #b1bdb2 }
+.inbox span:not([data-status=sent]) { color: #ffb58d }

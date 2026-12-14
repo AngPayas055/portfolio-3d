@@ -1,7 +1,7 @@
 import Dashboard from "./Dashboard";
 
 export const metadata = {
-  title: "Visit history | Jhon Rey Mendiola",
+  title: "Dashboard | Jhon Rey Mendiola",
   robots: { index: false, follow: false },
 };
 

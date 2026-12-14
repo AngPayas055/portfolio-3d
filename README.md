@@ -42,3 +42,8 @@ Forgot password uses a separate email verification code. Email-only login is
 also available. The /admin/session server route forwards requests to the API,
 then stores its seven-day JWT in an HttpOnly cookie. Sign out revokes the session.
 Keep AWS credentials and OTP_SECRET on Render. No new Vercel secret is needed.
+
+Visitors can send messages from Contact. Admins can open /admin and choose
+Inbox to read messages and reply using their email client. The inbox uses
+the existing session cookie through /admin/session?view=inbox. Deploy the
+updated backend before the frontend. No additional Vercel secrets are needed.

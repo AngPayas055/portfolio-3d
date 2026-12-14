@@ -25,7 +25,13 @@ export async function GET(request: NextRequest) {
   const token = request.cookies.get(cookie)?.value;
   if (!token) return empty(401);
   try {
-    const response = await upstream("visits", { headers: { Authorization: "Bearer " + token } });
+    const params = request.nextUrl.searchParams;
+    const before = params.get("before");
+    if (before && !/^[a-f0-9]{24}$/.test(before)) return empty(400);
+    const path = params.get("view") === "inbox"
+      ? "contact" + (before ? "?before=" + before : "")
+      : "visits";
+    const response = await upstream(path, { headers: { Authorization: "Bearer " + token } });
     if (!response.ok) return empty(response.status);
     const report = await response.json();
     const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, RefreshCw } from "lucide-react";
 
+import Inbox from "./Inbox";
 import EmailLogin from "./EmailLogin";
 import styles from "./admin.module.css";
 
@@ -21,6 +22,7 @@ const day = new Intl.DateTimeFormat("en-GB", {
 export default function Dashboard() {
   const pending = useRef<AbortController | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [inbox, setInbox] = useState(false);
   const [restricted, setRestricted] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
@@ -29,6 +31,7 @@ export default function Dashboard() {
     pending.current?.abort();
     setReport(null);
     setRestricted(false);
+    setInbox(false);
     setBusy(true);
     setMessage("");
     try {
@@ -97,17 +100,23 @@ export default function Dashboard() {
             <Link href="/">Portfolio <ArrowUpRight size={16} /></Link>}
         </div>
         <div className={report ? styles.heading : styles.login}>
-          <div className="kicker">PRIVATE / ANALYTICS</div>
-          <h1>{restricted ? "Signed in" : "Visit history"}<em>.</em></h1>
+          <div className="kicker">PRIVATE / DASHBOARD</div>
+          <h1>{restricted ? "Signed in" : !report ? "Dashboard" : inbox ? "Inbox" : "Visit history"}<em>.</em></h1>
           {restricted && <>
-            <p>Your account has standard access. Only admins can view visitor analytics.</p>
+            <p>Your account has standard access. Only admins can view analytics and messages.</p>
             <Link href="/">Return to portfolio <ArrowUpRight size={16} /></Link>
             <button disabled={busy} onClick={load}>Check access again</button>
           </>}
           {!restricted && !report && (busy ? <p role="status">Checking session...</p> : <EmailLogin onLogin={load} />)}
           {message && <p role="alert">{message}</p>}
         </div>
-        {report && <History report={report} busy={busy} refresh={load} />}
+        {report && <>
+          <div className={styles.tabs}>
+            <button aria-pressed={!inbox} onClick={() => setInbox(false)}>Visits</button>
+            <button aria-pressed={inbox} onClick={() => setInbox(true)}>Inbox</button>
+          </div>
+          {inbox ? <Inbox checkAccess={load} /> : <History report={report} busy={busy} refresh={load} />}
+        </>}
       </div>
     </main>
   );
