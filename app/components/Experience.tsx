@@ -1,6 +1,6 @@
-import { experiences } from "../portfolio-data";
+import type { experiences as defaults } from "../portfolio-data";
 
-export default function Experience() {
+export default function Experience({ experiences }: { experiences: typeof defaults }) {
   return (
     <section className="section">
       <div className="kicker">

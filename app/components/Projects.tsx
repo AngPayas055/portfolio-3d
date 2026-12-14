@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
-import { projects } from "../portfolio-data";
+import type { projects as defaults } from "../portfolio-data";
 
-export default function Projects() {
+export default function Projects({ projects }: { projects: typeof defaults }) {
   return (
     <section className="section">
       <div className="kicker">03 / SELECTED WORK</div>
