@@ -36,3 +36,5 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 Production builds use https://jmendiola-backend.onrender.com by default. Set NEXT_PUBLIC_API_URL in .env.development.local to http://localhost:4000 for local development. An explicit empty value disables API calls. Set FRONTEND_ORIGIN on Render to the exact public frontend origin without a trailing slash.
+
+Visit /admin and enter the configured admin email, then the six-digit code from Amazon SES. Configure the allowed address, signing secret and SES credentials on the backend only. Sessions last 30 minutes. Lock clears the report and requests logout.

@@ -11,10 +11,7 @@ import HomeHero from "./components/Home";
 import Sidebar, { type Section } from "./components/Sidebar";
 import LoadingScreen from "./components/LoadingScreen";
 
-const api = (process.env.NEXT_PUBLIC_API_URL ??
-  (process.env.NODE_ENV === "production"
-    ? "https://jmendiola-backend.onrender.com"
-    : ""))?.replace(/\/$/, "");
+import { api } from "./api-origin";
 
 export default function Home() {
   const [portfolio, setPortfolio] = useState({ projects, experiences });
@@ -24,7 +21,20 @@ export default function Home() {
     const controller = new AbortController();
     // Wait until after React's development effect replay.
     const timer = window.setTimeout(() => {
-      fetch(api + "/api/visits", { method: "POST", keepalive: true })
+      let session: string | undefined;
+      try {
+        session = sessionStorage.getItem("portfolio-tab") || crypto.randomUUID();
+        sessionStorage.setItem("portfolio-tab", session);
+      } catch {
+        // Count the page load even when tab storage is unavailable.
+        session = undefined;
+      }
+      fetch(api + "/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session }),
+        keepalive: true,
+      })
         .then((response) => {
           if (!response.ok) console.warn("Visit tracking unavailable");
         })

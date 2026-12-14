@@ -1,0 +1,62 @@
+.page {
+  --highlight: #d9fb65;
+  --line: #354138;
+  min-height: 100dvh;
+  background: #101412;
+  color: #f2f3eb;
+  padding: 0 5vw 64px;
+  color-scheme: dark;
+}
+.wrap { max-width: 1120px; margin: auto }
+.top, .toolbar, .page button, .top a { display: flex; align-items: center; gap: 10px }
+.top { justify-content: space-between; border-bottom: 1px solid var(--line); height: 84px }
+.top span, .page small, .page th { font: bold 12px monospace; text-transform: uppercase; letter-spacing: .1em }
+.top a:hover, .page em { color: var(--highlight) }
+.page h1 { font-size: clamp(44px, 7vw, 84px); font-weight: 700; margin: 16px 0 32px }
+.login { max-width: 490px; margin: 14vh auto 0 }
+.login form { display: grid; gap: 14px }
+.heading { margin-top: 48px }
+.page input, .page button, .page select {
+  border: 1px solid var(--line);
+  background: #1b241d;
+  padding: 12px 16px;
+  border-radius: 6px;
+  min-width: 0;
+}
+.page :focus-visible { outline: 2px solid var(--highlight); outline-offset: 3px }
+.page button { justify-content: center; font-weight: 600 }
+.page button:hover { border-color: var(--highlight) }
+.page button:disabled { opacity: .6 }
+.login button { background: var(--highlight); color: #101412 }
+.page p { font-size: 14px; color: #b1bdb2; margin: 20px 0 }
+.page p[role=alert] { color: #ffad98 }
+.toolbar { flex-wrap: wrap }
+.toolbar button { margin-left: auto }
+.panels { display: grid; gap: 14px; grid-template-columns: 1fr 1.65fr 1fr; margin-top: 20px }
+.panels > div, .scroll { background: #18201a; border: 1px solid var(--line); border-radius: 10px }
+.panels > div { padding: 22px }
+.page small, .page th { color: #b1bdb2 }
+.page strong { display: block; font-size: 36px; line-height: 1.3; letter-spacing: -.04em }
+.page strong + small { display: block; margin-top: 22px }
+.chart { display: flex; height: 150px; gap: 3%; font: 13px monospace }
+.chart > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px }
+.chart i { background: var(--highlight); width: 80%; border-radius: 4px 4px 0 0; min-height: 1px }
+.chart span { color: #b1bdb2 }
+.device { margin-top: 10px; font-size: 14px }
+.device span { float: right }
+.device progress { display: block; width: 100%; height: 7px; accent-color: var(--highlight); margin-top: 4px }
+.scroll { overflow: auto; max-height: 65vh }
+.page table { width: 100%; text-align: left; white-space: nowrap; font-size: 14px }
+.page th, .page td { padding: 15px; border-bottom: 1px solid var(--line) }
+.page th { position: sticky; top: 0; background: #253027 }
+.page tr:hover { background: #202a22 }
+@media (max-width: 800px) {
+  .panels { grid-template-columns: 1fr }
+  .toolbar > * { flex: 1 1 140px }
+  .page select { width: 100% }
+  .login { margin-top: 10vh }
+}
+.login form > div { display: flex; flex-wrap: wrap; justify-content: space-between }
+.login form > div button { background: transparent; color: var(--highlight); border: none; padding: 8px 0; font-size: 14px }
+.login form p { margin: 0; overflow-wrap: anywhere }
+.login input[inputmode=numeric] { font: 24px monospace; letter-spacing: .35em }
