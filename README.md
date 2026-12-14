@@ -37,7 +37,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 Production builds use https://jmendiola-backend.onrender.com by default. Set NEXT_PUBLIC_API_URL in .env.development.local to http://localhost:4000 for local development. An explicit empty value disables API calls. Set FRONTEND_ORIGIN on Render to the exact public frontend origin without a trailing slash.
 
-Visit /admin and choose Register to set a password for the configured admin inbox.
+Anyone can register at /admin with email verification. Only accounts with the admin role in MongoDB can view analytics. Standard users can sign in and check access again after promotion.
 Forgot password uses a separate email verification code. Email-only login is
 also available. The /admin/session server route forwards requests to the API,
 then stores its seven-day JWT in an HttpOnly cookie. Sign out revokes the session.

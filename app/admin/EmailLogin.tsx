@@ -60,7 +60,7 @@ export default function EmailLogin({ onLogin }: { onLogin: () => void }) {
         setMessage("Could not complete this request. Please try again.");
       } else if (mode === "register" || mode === "reset") {
         select("login");
-        setMessage(mode === "register" ? "Account created. Sign in below." : "Password updated. Sign in again.");
+        setMessage(mode === "register" ? "Account created. Sign in below. Analytics require an admin role." : "Password updated. Sign in again.");
       } else onLogin();
     } catch {
       setMessage("Check your connection and try again.");
@@ -75,7 +75,8 @@ export default function EmailLogin({ onLogin }: { onLogin: () => void }) {
       void submit(new FormData(event.currentTarget));
     }}>
       <h3>{titles[mode]}</h3>
-      <label htmlFor="email">Admin email</label>
+      {mode === "register" && <p>Anyone can register. New accounts have standard access.</p>}
+      <label htmlFor="email">Email</label>
       <input type="email" id="email" name="email" autoComplete="username" required maxLength={254}
         value={email} readOnly={sent} disabled={busy} onChange={event => setEmail(event.target.value)} />
       {sent && <>

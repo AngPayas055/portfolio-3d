@@ -21,12 +21,14 @@ const day = new Intl.DateTimeFormat("en-GB", {
 export default function Dashboard() {
   const pending = useRef<AbortController | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [restricted, setRestricted] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
 
   async function logout() {
     pending.current?.abort();
     setReport(null);
+    setRestricted(false);
     setBusy(true);
     setMessage("");
     try {
@@ -51,7 +53,8 @@ export default function Dashboard() {
     try {
       const response = await fetch("/admin/session", { cache: "no-store", signal: request.signal });
       if (request.signal.aborted) return;
-      if (response.status === 401) {
+      setRestricted(response.status === 403);
+      if (response.status === 401 || response.status === 403) {
         setReport(null);
         return;
       }
@@ -59,7 +62,10 @@ export default function Dashboard() {
       const data = await response.json();
       if (!request.signal.aborted) setReport(data);
     } catch {
-      if (!request.signal.aborted) setMessage("Could not load visits. Check your connection and try again.");
+      if (!request.signal.aborted) {
+        setReport(null);
+        setMessage("Could not load visits. Check your connection and try again.");
+      }
     } finally {
       if (!request.signal.aborted) setBusy(false);
     }
@@ -87,13 +93,18 @@ export default function Dashboard() {
       <div className={styles.wrap}>
         <div className={styles.top}>
           <span>JM / PORTFOLIO</span>
-          {report ? <button onClick={logout}><LockKeyhole size={15} /> Sign out</button> :
+          {report || restricted ? <button onClick={logout}><LockKeyhole size={15} /> Sign out</button> :
             <Link href="/">Portfolio <ArrowUpRight size={16} /></Link>}
         </div>
         <div className={report ? styles.heading : styles.login}>
           <div className="kicker">PRIVATE / ANALYTICS</div>
-          <h1>Visit history<em>.</em></h1>
-          {!report && (busy ? <p role="status">Checking session...</p> : <EmailLogin onLogin={load} />)}
+          <h1>{restricted ? "Signed in" : "Visit history"}<em>.</em></h1>
+          {restricted && <>
+            <p>Your account has standard access. Only admins can view visitor analytics.</p>
+            <Link href="/">Return to portfolio <ArrowUpRight size={16} /></Link>
+            <button disabled={busy} onClick={load}>Check access again</button>
+          </>}
+          {!restricted && !report && (busy ? <p role="status">Checking session...</p> : <EmailLogin onLogin={load} />)}
           {message && <p role="alert">{message}</p>}
         </div>
         {report && <History report={report} busy={busy} refresh={load} />}
