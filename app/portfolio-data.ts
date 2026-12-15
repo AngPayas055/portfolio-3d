@@ -93,5 +93,5 @@ export const projects = [
 export const socialLinks = {
   github: "https://github.com/AngPayas055",
   linkedin: "https://www.linkedin.com/in/jhon-rey-mendiola-758685213/",
-  resume: "https://drive.google.com/file/d/1Xxppwkex0hanGr3gMvJjC0UXJCtmfXp0/view?usp=sharing",
+  resume: "https://drive.google.com/file/d/17zta0FPsngSF7hKI_9Z4up2c5ZsecUd5/view?usp=sharing",
 };
