@@ -1,0 +1,131 @@
+.page {
+  background: #101318;
+  color: #fff;
+  min-height: 100vh;
+  padding: 28px clamp(18px, 5vw, 80px) 80px;
+}
+.page > div { max-width: 1160px; margin: auto; }
+.page .back { margin-bottom: clamp(40px, 6vw, 84px); }
+.root {
+  container-type: inline-size;
+  min-width: 0;
+  color-scheme: dark;
+  color: #fff;
+  --highlight: #ff854f;
+  font: 16px/1.55 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 22px;
+}
+.root header > span, .root aside > span {
+  display: block;
+  font: bold 12px/1.6 monospace;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--highlight);
+}
+.root header > span { padding-right: 42px; }
+.root header :is(h1,h2) {
+  max-width: 18ch;
+  margin: 16px 0;
+  font-size: clamp(35px, 8cqw, 80px);
+  letter-spacing: -.055em;
+  font-weight: 750;
+  text-wrap: balance;
+}
+.root em, .root svg { color: var(--highlight); flex-shrink: 0; }
+.root p { color: #c3cad3; line-height: 1.6; margin: 16px 0; }
+.root header p { max-width: 62ch; font-size: clamp(16px, 2cqw, 20px); }
+.links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 22px; }
+.root a, .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ff966a;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.links a { min-height: 42px; }
+.root a:hover, .back:hover { color: white; }
+.root h3 {
+  font-size: clamp(26px, 4cqw, 38px);
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  font-weight: bold;
+  margin: 0 0 24px;
+  padding-top: clamp(42px, 6cqw, 72px);
+}
+.grid, .root fieldset, .solutions {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid article, .root aside, .enquiry {
+  background: #191f26;
+  border: 1px solid #ffffff24;
+  border-radius: 16px;
+  padding: clamp(18px, 3cqw, 28px);
+  min-width: 0;
+}
+.grid article { display: flex; flex-direction: column; align-items: flex-start; }
+.root h4 { font-size: 22px; line-height: 1.2; font-weight: bold; letter-spacing: -.03em; margin: 18px 0 8px; }
+.grid strong { font-size: 18px; color: #ff966a; }
+.grid article p { margin: 12px 0 0; font-size: 15px; }
+.grid ul { margin: 20px 0 26px; border-top: 1px solid #ffffff20; width: 100%; padding-top: 10px; }
+.root li { display: flex; gap: 9px; margin-top: 10px; font-size: 15px; line-height: 1.45; }
+.root li svg { margin-top: 3px; }
+.root .grid + p, .root form p { color: #bcc4cf; font-size: 14px; }
+.root button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 19px;
+  background: #ff733c;
+  color: #101318;
+  border-radius: 9px;
+  font: bold 15px/1.4 Arial, sans-serif;
+}
+.root button svg { color: inherit; }
+.grid button { margin-top: auto; width: 100%; }
+.root button:not(:disabled):hover { color: #101318; background: #ff996a; }
+.root button:disabled { opacity: .7; cursor: wait; }
+.root :focus-visible, .back:focus-visible { outline: 2px solid #ffab84; outline-offset: 3px; }
+.solutions { gap: 0 22px; }
+.root aside { margin-top: 28px; background: linear-gradient(115deg,#242329,#191f26); border-left: 3px solid #ff733c; }
+.root aside p { max-width: 75ch; }
+.enquiry { margin: 54px auto 8px; scroll-margin-top: 16px; }
+.enquiry h3 { padding-top: 0; margin-bottom: 12px; }
+.root fieldset { min-width: 0; margin: 24px 0 0; }
+.root label { font-size: 14px; font-weight: bold; min-width: 0; }
+.root :is(input:not([hidden]),select,textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 7px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #6c7783;
+  background: #101318;
+  color: white;
+  font: normal 16px/1.45 Arial, sans-serif;
+}
+.root textarea { resize: vertical; }
+.root ::placeholder { color: #a0aab6; }
+.wide { grid-column: 1 / -1; }
+.root form p[role="alert"] { color: #ffad97; }
+.root [role="status"] { display: grid; gap: 16px; justify-items: start; }
+@container (min-width: 560px) {
+  .root fieldset, .solutions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 780px) {
+  .grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .grid article { padding: clamp(16px, 2cqw, 26px); }
+  .grid h4 { min-height: 2.4em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .root button { transition: background-color .18s; }
+  .grid article { transition: border-color .2s; }
+  .grid article:is(:hover,:focus-within) { border-color: #ff854f; }
+}

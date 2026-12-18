@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
-import { api } from "../api-origin";
+import { sendContact } from "./sendContact";
 
 export default function ContactForm() {
   const [sending, setSending] = useState(false);
@@ -15,24 +15,10 @@ export default function ContactForm() {
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setSending(true);
     setError("");
-    try {
-      if (!api) throw new Error();
-      const result = await fetch(api + "/api/contact", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fields), redirect: "error",
-      });
-      if (result.status === 429) {
-        setError("Too many messages. Please try again later or use the email link.");
-      } else if (result.status === 400) {
-        setError("Check your name, email address and message, then try again.");
-      } else if (result.ok) {
-        setSent(true);
-      } else throw new Error();
-    } catch {
-      setError("I couldn’t confirm your message. Please try again or use the email link.");
-    } finally {
-      setSending(false);
-    }
+    const problem = await sendContact(fields);
+    setError(problem);
+    setSent(!problem);
+    setSending(false);
   }
 
   return (

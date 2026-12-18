@@ -1,5 +1,6 @@
 "use client";
 
+import Services from "./services/Services";
 import Link from "next/link";
 import { projects, experiences, socialLinks } from "./portfolio-data";
 
@@ -19,6 +20,7 @@ export default function StandardPortfolio({
       <div className="mx-auto max-w-4xl px-6 py-8 [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-orange-300">
         <nav className="flex flex-wrap gap-5 text-sm" aria-label="Portfolio">
           <a href="#projects">Projects</a>
+          <a href="#services">Services</a>
           <a href="#experience">Experience</a>
           <a href={socialLinks.resume}>View CV</a>
           <a href="mailto:dev@jmendiola.com">Contact</a>
@@ -57,6 +59,7 @@ export default function StandardPortfolio({
             ))}
           </div>
         </section>
+        <div className="pt-14"><Services /></div>
         <section id="experience" className="pt-12">
           <h2 className="mb-5 text-3xl font-bold">Experience</h2>
           {jobs.map((job) => (
