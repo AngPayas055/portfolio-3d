@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { contentFrom, loadContent } from "../content";
 import Services from "./Services";
 import styles from "./services.module.css";
 
@@ -16,14 +17,15 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description },
 };
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const content = await loadContent().catch(() => contentFrom({}));
   return (
     <main className={styles.page}>
       <div>
         <Link href="/portfolio" prefetch={false} className={styles.back}>
           <ArrowLeft size={17} /> Jhon Rey Mendiola · Portfolio
         </Link>
-        <Services standalone />
+        <Services standalone content={content} />
       </div>
     </main>
   );

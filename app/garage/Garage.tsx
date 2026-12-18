@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+﻿import { useEffect, useState, useRef } from "react";
 import {
   Volume2,
   VolumeX,
@@ -7,7 +7,7 @@ import {
   X,
   CarFront,
 } from "lucide-react";
-import type { projects, experiences } from "../portfolio-data";
+import type { Content as Portfolio } from "../content";
 import About from "../components/About";
 import Experience from "../components/Experience";
 import Projects from "../components/Projects";
@@ -17,7 +17,6 @@ import { sections, controls, type Stop } from "./config";
 import type { GarageScene } from "./scene";
 import StandardPortfolio from "../StandardPortfolio";
 
-type Portfolio = { projects: typeof projects; experiences: typeof experiences };
 export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof GarageScene> | null>(null);
@@ -58,12 +57,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
           tip,
           ready: () => ready(true),
           fail,
-          projects: [
-            ...data.experiences
-              .filter((j) => /draftal/i.test(j.company))
-              .map((j) => j.company),
-            ...data.projects.map((p) => p.title),
-          ],
+          projects: data.projects.map((project) => project.title),
           jobs: data.experiences.map((j) => j.company),
         });
       })
@@ -100,7 +94,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
     else audio.current.resume();
     mute(!sound);
   }
-  if (failed) return <StandardPortfolio {...portfolio} garageFailed />;
+  if (failed && portfolio) return <StandardPortfolio content={portfolio} garageFailed />;
   return (
     <main
       className="garage"
@@ -226,26 +220,13 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
               >
                 <X />
               </button>
-              {active === "About" && <About />}
+              {active === "About" && <About items={portfolio.about} />}
               {active === "Experience" && (
                 <Experience experiences={portfolio.experiences} />
               )}
-              {active === "Projects" && (
-                <>
-                  <Projects projects={portfolio.projects} />
-                  {!portfolio.projects.some((p) => /draftal/i.test(p.title)) &&
-                    portfolio.experiences
-                      .filter((j) => /draftal/i.test(j.company))
-                      .map((j) => (
-                        <article key={j.company}>
-                          <h3>{j.company}</h3>
-                          <p>{j.description}</p>
-                        </article>
-                      ))}
-                </>
-              )}
-              {active === "Contact" && <Contact />}
-              <Extras active={active} experiences={portfolio.experiences} />
+              {active === "Projects" && <Projects projects={portfolio.projects} />}
+              {active === "Contact" && <Contact items={portfolio.contact} />}
+              <Extras active={active} content={portfolio} />
             </div>
           )}
           <div className="foot">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, RefreshCw } from "lucide-react";
 
+import Editor from "./Editor";
 import Inbox from "./Inbox";
 import EmailLogin from "./EmailLogin";
 import styles from "./admin.module.css";
@@ -22,7 +23,7 @@ const day = new Intl.DateTimeFormat("en-GB", {
 export default function Dashboard() {
   const pending = useRef<AbortController | null>(null);
   const [report, setReport] = useState<Report | null>(null);
-  const [inbox, setInbox] = useState(false);
+  const [tab, setTab] = useState("Visits");
   const [restricted, setRestricted] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
@@ -31,7 +32,7 @@ export default function Dashboard() {
     pending.current?.abort();
     setReport(null);
     setRestricted(false);
-    setInbox(false);
+    setTab("Visits");
     setBusy(true);
     setMessage("");
     try {
@@ -101,7 +102,7 @@ export default function Dashboard() {
         </div>
         <div className={report ? styles.heading : styles.login}>
           <div className="kicker">PRIVATE / DASHBOARD</div>
-          <h1>{restricted ? "Signed in" : !report ? "Dashboard" : inbox ? "Inbox" : "Visit history"}<em>.</em></h1>
+          <h1>{restricted ? "Signed in" : !report ? "Dashboard" : tab === "Visits" ? "Visit history" : tab}<em>.</em></h1>
           {restricted && <>
             <p>Your account has standard access. Only admins can view analytics and messages.</p>
             <Link href="/">Return to portfolio <ArrowUpRight size={16} /></Link>
@@ -112,10 +113,11 @@ export default function Dashboard() {
         </div>
         {report && <>
           <div className={styles.tabs}>
-            <button aria-pressed={!inbox} onClick={() => setInbox(false)}>Visits</button>
-            <button aria-pressed={inbox} onClick={() => setInbox(true)}>Inbox</button>
+            {["Visits", "Inbox", "Website"].map(name => (
+              <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>
+            ))}
           </div>
-          {inbox ? <Inbox checkAccess={load} /> : <History report={report} busy={busy} refresh={load} />}
+          {tab === "Website" ? <Editor checkAccess={load} /> : tab === "Inbox" ? <Inbox checkAccess={load} /> : <History report={report} busy={busy} refresh={load} />}
         </>}
       </div>
     </main>

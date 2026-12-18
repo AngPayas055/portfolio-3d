@@ -1,24 +1,29 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, CircleCheck, LoaderCircle } from "lucide-react";
 import { sendContact } from "../components/sendContact";
-import { projects } from "../portfolio-data";
-import { packages, plans, solutions } from "./offers";
+import { PanelsTopLeft, CalendarCheck, Blocks, ShieldCheck, Gauge, ServerCog } from "lucide-react";
+import type { Offer } from "./offers";
+import type { Content } from "../content";
 import s from "./services.module.css";
 
-const example = projects.find((project) => project.title === "Aramyaw BallClub");
-const offers = [...packages, ...plans];
+const icons = { PanelsTopLeft, CalendarCheck, Blocks, ShieldCheck, Gauge, ServerCog };
+
+function OfferIcon({ name }: { name: string }) {
+  const Icon = Object.hasOwn(icons, name) ? icons[name as keyof typeof icons] : Blocks;
+  return <Icon size={26} aria-hidden />;
+}
 
 function Cards({ items, choose }: {
-  items: typeof offers;
+  items: Offer[];
   choose: (name: string) => void;
 }) {
   return (
     <div className={s.grid}>
       {items.map((offer) => (
         <article key={offer.name}>
-          <offer.icon size={26} aria-hidden />
+          <OfferIcon name={offer.icon} />
           <h4>{offer.name}</h4>
           <strong>{offer.price}</strong>
           {offer.summary && <p>{offer.summary}</p>}
@@ -37,7 +42,13 @@ function Cards({ items, choose }: {
   );
 }
 
-export default function Services({ standalone = false }: { standalone?: boolean }) {
+export default function Services({ standalone = false, content }: { standalone?: boolean; content: Content }) {
+  const packages = content.services.filter(item => item.kind === "Package");
+  const plans = content.services.filter(item => item.kind === "Maintenance");
+  const solutions = content.services.filter(item => item.kind === "Solution").map(item => item.name);
+  const offers = [...packages, ...plans];
+  const example = content.projects.find(project => project.title === "Aramyaw BallClub");
+  const email = content.contact.find(item => item.kind === "Email")?.value;
   const Heading = standalone ? "h1" : "h2";
   const [service, setService] = useState("");
   const [sending, setSending] = useState(false);
@@ -98,38 +109,38 @@ export default function Services({ standalone = false }: { standalone?: boolean 
         <Heading>Digital solutions built for your business<em>.</em></Heading>
         <p>From professional websites to custom business systems, I build, deploy, and maintain software tailored to your business needs.</p>
         <div className={s.links}>
-          <a href="#packages">Packages</a>
-          <a href="#care">Monthly care</a>
-          <a href="#solutions">Solutions</a>
+          {packages.length > 0 && <a href="#packages">Packages</a>}
+          {plans.length > 0 && <a href="#care">Monthly care</a>}
+          {solutions.length > 0 && <a href="#solutions">Solutions</a>}
           <a href="#enquiry">Project enquiry</a>
           {!standalone && <a href="/services">Full page ↗</a>}
         </div>
       </header>
 
-      <h3 id="packages">Project packages</h3>
+      {packages.length > 0 && <><h3 id="packages">Project packages</h3>
       <Cards items={packages} choose={choose} />
-      <p>Prices are starting points in US dollars. Final quotes depend on project complexity and requirements.</p>
+      <p>Prices are starting points in US dollars. Final quotes depend on project complexity and requirements.</p></>}
 
-      <h3 id="care">Monthly support &amp; maintenance</h3>
+      {plans.length > 0 && <><h3 id="care">Monthly support &amp; maintenance</h3>
       <Cards items={plans} choose={choose} />
-      <p>We agree on the scope and limits of each plan before work begins. Hosting, domains, third-party subscriptions and major feature development may cost extra.</p>
+      <p>We agree on the scope and limits of each plan before work begins. Hosting, domains, third-party subscriptions and major feature development may cost extra.</p></>}
 
-      <h3 id="solutions">Business solutions</h3>
+      {solutions.length > 0 && <><h3 id="solutions">Business solutions</h3>
       <ul className={s.solutions}>
         {solutions.map((item) => <li key={item}><Check size={17} aria-hidden />{item}</li>)}
-      </ul>
+      </ul></>}
       {example && (
         <aside>
           <span>In practice / League management</span>
           <h4>{example.title}</h4>
-          <p>I built a basketball league management platform where organizers sign in to manage seasons and divisions. Public league registration connects that work with the people joining the league.</p>
+          <p>{example.description}</p>
           <a href={example.link} target="_blank" rel="noopener noreferrer">Visit {example.title} <ArrowUpRight size={17} aria-hidden /></a>
         </aside>
       )}
 
       <div id="enquiry" ref={enquiry} tabIndex={-1} className={s.enquiry} role="region" aria-label="Project enquiry">
         <h3>Tell me about your project</h3>
-        <p>Share your goals so I can assess the scope and prepare a quote. You can also email <a href="mailto:dev@jmendiola.com">dev@jmendiola.com</a>.</p>
+        <p>Share your goals so I can assess the scope and prepare a quote. {email && <>You can also email <a href={"mailto:" + email}>{email}</a>.</>}</p>
         {notice ? (
           <div role="status">
             <CircleCheck aria-hidden /> {notice}

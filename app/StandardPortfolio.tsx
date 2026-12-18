@@ -1,20 +1,14 @@
-"use client";
+﻿"use client";
 
 import Services from "./services/Services";
 import Link from "next/link";
-import { projects, experiences, socialLinks } from "./portfolio-data";
+import { contactHref, type Content } from "./content";
 
-type Props = {
-  projects?: typeof projects;
-  experiences?: typeof experiences;
-  garageFailed?: boolean;
-};
+type Props = { content: Content; garageFailed?: boolean };
 
-export default function StandardPortfolio({
-  projects: work = projects,
-  experiences: jobs = experiences,
-  garageFailed,
-}: Props) {
+export default function StandardPortfolio({ content, garageFailed }: Props) {
+  const { projects: work, experiences: jobs, about, contact, skills } = content;
+  const cv = contact.find(item => item.kind === "CV");
   return (
     <main className="min-h-screen bg-[#101318] text-white">
       <div className="mx-auto max-w-4xl px-6 py-8 [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-orange-300">
@@ -22,8 +16,8 @@ export default function StandardPortfolio({
           <a href="#projects">Projects</a>
           <a href="#services">Services</a>
           <a href="#experience">Experience</a>
-          <a href={socialLinks.resume}>View CV</a>
-          <a href="mailto:dev@jmendiola.com">Contact</a>
+          {cv && <a href={cv.value}>{cv.label}</a>}
+          {contact.length > 0 && <a href="#contact">Contact</a>}
         </nav>
         <header className="py-14">
           <p className="font-mono text-sm uppercase tracking-widest text-[#ff956a]">Full-stack developer</p>
@@ -31,10 +25,8 @@ export default function StandardPortfolio({
             Jhon Rey Mendiola<span className="text-[#ff662e]">.</span>
           </h1>
           <p>I build web apps in Tacloban City, Philippines.</p>
-          <div className="mt-6 flex flex-wrap gap-5 text-[#ff956a]">
-            <a href="mailto:dev@jmendiola.com">dev@jmendiola.com</a>
-            <a href={socialLinks.github}>GitHub</a>
-            <a href={socialLinks.linkedin}>LinkedIn</a>
+          <div id="contact" className="mt-6 flex flex-wrap gap-5 text-[#ff956a]">
+            {contact.map((item, i) => <a key={i} href={contactHref(item)}>{item.label}</a>)}
           </div>
           <div className="mt-6 text-sm text-gray-300">
             {garageFailed && <span role="status">The 3D garage couldn’t load. </span>}
@@ -45,6 +37,15 @@ export default function StandardPortfolio({
             )}
           </div>
         </header>
+        {about.length > 0 && <section className="mb-10 space-y-3">
+          {about.map((item, i) => item.kind === "Heading"
+            ? <h2 key={i} className="text-3xl font-bold">{item.value}</h2>
+            : <p key={i} className="text-gray-300">{item.label && <b>{item.label} · </b>}{item.value}</p>)}
+        </section>}
+        {skills.length > 0 && <section className="mb-10">
+          <h2 className="text-3xl font-bold">Skills</h2>
+          <p className="text-[#ff956a]">{skills.map(item => item.name).join(" · ")}</p>
+        </section>}
         <section id="projects">
           <h2 className="mb-5 text-3xl font-bold">Projects</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -59,7 +60,7 @@ export default function StandardPortfolio({
             ))}
           </div>
         </section>
-        <div className="pt-14"><Services /></div>
+        <div className="pt-14"><Services content={content} /></div>
         <section id="experience" className="pt-12">
           <h2 className="mb-5 text-3xl font-bold">Experience</h2>
           {jobs.map((job) => (

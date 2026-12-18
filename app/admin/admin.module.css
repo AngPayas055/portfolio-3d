@@ -74,3 +74,28 @@
 .inbox article p { font-size: 17px; color: #f2f3eb; line-height: 1.65; white-space: pre-wrap }
 .inbox time, .inbox span { font-size: 13px; color: #b1bdb2 }
 .inbox span:not([data-status=sent]) { color: #ffb58d }
+
+.tabs { flex-wrap: wrap }
+.editor .toolbar label, .editor article, .editor article > div:last-child, .editor footer {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.editor article {
+  justify-content: space-between; padding: 18px 0; border-top: 1px solid var(--line);
+}
+.editor article > div:first-child { flex: 1 1 290px; min-width: 0; overflow-wrap: anywhere }
+.editor article p { margin: 5px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.editor h3 { font-size: 19px; font-weight: 600 }
+.editor article button { padding: 10px }
+.editor .danger { color: #ffad98 }
+.editor dialog {
+  margin: auto; width: min(92vw, 570px); max-height: 90dvh; overflow: auto;
+  background: #151d17; border: 1px solid var(--line); border-radius: 14px; color: inherit;
+  padding: clamp(18px, 4vw, 32px);
+}
+.editor dialog::backdrop { background: #000b }
+.editor fieldset, .editor dialog label { display: grid; gap: 8px; min-width: 0 }
+.editor fieldset { margin: 24px 0; gap: 16px }
+.editor dialog textarea { background: #1b241d; border: 1px solid var(--line); border-radius: 6px; padding: 12px; resize: vertical }
+.editor dialog :is(input, select, textarea) { width: 100%; min-width: 0; font-size: 16px }
+.editor footer { justify-content: flex-end }
+.editor footer button:last-child, .editor .toolbar button { background: var(--highlight); color: #101412 }

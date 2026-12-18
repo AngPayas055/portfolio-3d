@@ -1,7 +1,7 @@
-import ContactForm from "./ContactForm";
+﻿import ContactForm from "./ContactForm";
 import { ArrowUpRight, BriefcaseBusiness, Code2, FileText, Mail } from "lucide-react";
-import { socialLinks } from "../portfolio-data";
-export default function Contact() {
+import { contactHref, type Content } from "../content";
+export default function Contact({ items }: { items: Content["contact"] }) {
   return (
     <section className="section contact">
       <div className="kicker">
@@ -22,41 +22,15 @@ export default function Contact() {
           </p>
 
           <div className="links">
-            <a href="mailto:dev@jmendiola.com">
-              <Mail size={20} />
-              dev@jmendiola.com
-              <ArrowUpRight size={20} />
-            </a>
-
-            <a
-              href={socialLinks.github}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Code2 size={20} />
-              GitHub
-              <ArrowUpRight size={20} />
-            </a>
-
-            <a
-              href={socialLinks.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <BriefcaseBusiness size={20} />
-              LinkedIn
-              <ArrowUpRight size={20} />
-            </a>
-
-            <a
-              href={socialLinks.resume}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FileText size={20} />
-              Résumé
-              <ArrowUpRight size={20} />
-            </a>
+            {items.map((item, i) => {
+              const Icon = item.kind === "Email" ? Mail : item.kind === "CV" ? FileText :
+                item.label === "GitHub" ? Code2 : BriefcaseBusiness;
+              return (
+                <a key={i} href={contactHref(item)} target="_blank" rel="noopener noreferrer">
+                  <Icon size={20} /> {item.label} <ArrowUpRight size={22} />
+                </a>
+              );
+            })}
           </div>
         </div>
         <ContactForm />

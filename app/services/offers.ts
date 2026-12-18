@@ -1,9 +1,8 @@
-import { type LucideIcon, PanelsTopLeft, CalendarCheck, Blocks, ShieldCheck, Gauge, ServerCog } from "lucide-react";
-
+﻿
 export type Offer = {
   name: string;
   price: string;
-  icon: LucideIcon;
+  icon: string;
   summary?: string;
   features: string[];
 };
@@ -12,7 +11,7 @@ export const packages: Offer[] = [
   {
     name: "Business Website",
     price: "Starting at US$499",
-    icon: PanelsTopLeft,
+    icon: "PanelsTopLeft",
     summary: "Give customers a place to find you, explore your services and get in touch.",
     features: [
       "Custom responsive website", "Up to 5 pages", "Contact and enquiry forms",
@@ -22,7 +21,7 @@ export const packages: Offer[] = [
   {
     name: "Business Website Plus",
     price: "Starting at US$999",
-    icon: CalendarCheck,
+    icon: "CalendarCheck",
     summary: "Take bookings online and give your team control over content and enquiries.",
     features: [
       "Everything in Business Website", "Content management system",
@@ -33,7 +32,7 @@ export const packages: Offer[] = [
   {
     name: "Custom Web Application",
     price: "Request a quote",
-    icon: Blocks,
+    icon: "Blocks",
     summary: "Bring your workflows, customer records and reporting into one system.",
     features: [
       "Custom frontend and backend development", "User authentication and role-based access",
@@ -47,13 +46,13 @@ export const plans: Offer[] = [
   {
     name: "Basic Care",
     price: "US$49/month",
-    icon: ShieldCheck,
+    icon: "ShieldCheck",
     features: ["Website monitoring", "Security and dependency updates", "Limited minor bug fixes"],
   },
   {
     name: "Business Care",
     price: "US$149/month",
-    icon: Gauge,
+    icon: "Gauge",
     features: [
       "Everything in Basic Care", "Content updates", "Extended technical support",
       "Performance monitoring", "Priority support",
@@ -62,7 +61,7 @@ export const plans: Offer[] = [
   {
     name: "Custom Application Support",
     price: "Starting at US$299/month",
-    icon: ServerCog,
+    icon: "ServerCog",
     features: [
       "Application maintenance", "Backend and database support", "Bug fixes",
       "Ongoing development based on agreed scope", "Deployment support",

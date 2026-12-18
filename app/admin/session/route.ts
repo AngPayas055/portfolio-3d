@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { api } from "../../api-origin";
 
 const cookie = "portfolio_admin";
@@ -30,12 +30,29 @@ export async function GET(request: NextRequest) {
     if (before && !/^[a-f0-9]{24}$/.test(before)) return empty(400);
     const path = params.get("view") === "inbox"
       ? "contact" + (before ? "?before=" + before : "")
-      : "visits";
+      : params.get("view") === "portfolio" ? "portfolio/editor" : "visits";
     const response = await upstream(path, { headers: { Authorization: "Bearer " + token } });
     if (!response.ok) return empty(response.status);
     const report = await response.json();
     const { exp } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
     return NextResponse.json({ ...report, expiresAt: exp * 1000 }, { headers });
+  } catch {
+    return empty(502);
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  if (request.headers.get("origin") !== request.nextUrl.origin ||
+      request.headers.get("content-type") !== "application/json") return empty(403);
+  const token = request.cookies.get(cookie)?.value;
+  if (!token) return empty(401);
+  try {
+    const response = await upstream("portfolio", {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: await request.text(),
+    });
+    return empty(response.status);
   } catch {
     return empty(502);
   }

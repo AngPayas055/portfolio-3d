@@ -1,5 +1,7 @@
-import StandardPortfolio from "../StandardPortfolio";
+﻿import StandardPortfolio from "../StandardPortfolio";
+import { contentFrom, loadContent } from "../content";
 
-export default function PortfolioPage() {
-  return <StandardPortfolio />;
+export default async function PortfolioPage() {
+  const content = await loadContent().catch(() => contentFrom({}));
+  return <StandardPortfolio content={content} />;
 }
