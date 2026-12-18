@@ -17,12 +17,13 @@ import { sections, controls, type Stop } from "./config";
 import type { GarageScene } from "./scene";
 
 type Portfolio = { projects: typeof projects; experiences: typeof experiences };
-export default function Garage({ portfolio }: { portfolio: Portfolio }) {
+export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof GarageScene> | null>(null);
   const [active, setActive] = useState<Stop>("Home"),
     [arrived, ready] = useState(true),
-    [percent, progress] = useState(0),
+    [target, progress] = useState(10),
+    [revealed, reveal] = useState(false),
     [hint, tip] = useState(""),
     [panel, open] = useState(""),
     [failed, setFailed] = useState(false),
@@ -38,6 +39,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio }) {
   }
 
   useEffect(() => {
+    if (!portfolio) return;
     let cancelled = false;
     const data = portfolio;
     const fail = () => {
@@ -46,6 +48,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio }) {
     import("./scene")
       .then(({ GarageScene }) => {
         if (cancelled || !canvas.current) return;
+        progress(25);
         engine.current = GarageScene(canvas.current, {
           go,
           progress,
@@ -105,143 +108,180 @@ export default function Garage({ portfolio }: { portfolio: Portfolio }) {
         aria-label="Honda City garage. Drag to orbit and scroll to zoom."
       />
       <div className="shade" />
-      {percent < 100 && (
-        <div role="status" className="load">
-          OPENING GARAGE &nbsp; {percent}%<progress max="100" value={percent} />
-        </div>
+      {!revealed && (
+        <GarageLoader
+          target={portfolio ? Math.max(18, target) : target}
+          reveal={reveal}
+        />
       )}
-      <div className="garageTop">
-        <button
-          className="mark"
-          onClick={() => go("Home")}
-          aria-label="Garage home"
-        >
-          JM<i>{"//"}</i>
-        </button>
-        <nav aria-label="Portfolio">
-          {sections.map((s) => (
-            <button
-              key={s}
-              disabled={percent < 100}
-              aria-current={active === s ? "page" : undefined}
-              onClick={() => go(s)}
-            >
-              {s}
-            </button>
-          ))}
-        </nav>
-        <div className="tools">
-          <button
-            aria-label="Ambient audio"
-            aria-pressed={sound}
-            onClick={ambient}
-          >
-            {sound ? <Volume2 /> : <VolumeX />}
-          </button>
-          <button
-            aria-label="Graphics settings"
-            onClick={() => open(panel === "graphics" ? "" : "graphics")}
-          >
-            <SlidersHorizontal />
-          </button>
-        </div>
-      </div>
-      {panel === "graphics" && (
-        <div className="popover graphics">
-          Graphics quality
-          {["Low", "Medium", "High"].map((q, i) => (
-            <button
-              key={q}
-              aria-pressed={quality === i}
-              onClick={() => {
-                engine.current?.quality(i);
-                setQuality(i);
-                open("");
-              }}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-      )}
-      {active === "Home" && percent === 100 && (
+      {revealed && portfolio && (
         <>
-          <div className="identity">
-            <div className="tag">
-              <b /> FULL-STACK DEVELOPER
-            </div>
-            <h1>
-              Jhon Rey Mendiola<span>.</span>
-            </h1>
-            <p>I build web apps in Tacloban City, Philippines.</p>
-          </div>
-          <div className="carTools">
-            {panel === "car" && (
-              <div className="popover">
-                {controls.map((c) => (
-                  <button key={c} onClick={() => engine.current?.toggle(c)}>
-                    {c === "Lights" ? "Workshop lights" : c}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="garageTop">
             <button
-              className="carBtn"
-              aria-expanded={panel === "car"}
-              onClick={() => open(panel === "car" ? "" : "car")}
+              className="mark"
+              onClick={() => go("Home")}
+              aria-label="Garage home"
             >
-              <CarFront size={19} /> Car controls
+              JM<i>{"//"}</i>
             </button>
+            <nav aria-label="Portfolio">
+              {sections.map((s) => (
+                <button
+                  key={s}
+                  aria-current={active === s ? "page" : undefined}
+                  onClick={() => go(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </nav>
+            <div className="tools">
+              <button
+                aria-label="Ambient audio"
+                aria-pressed={sound}
+                onClick={ambient}
+              >
+                {sound ? <Volume2 /> : <VolumeX />}
+              </button>
+              <button
+                aria-label="Graphics settings"
+                onClick={() => open(panel === "graphics" ? "" : "graphics")}
+              >
+                <SlidersHorizontal />
+              </button>
+            </div>
+          </div>
+          {panel === "graphics" && (
+            <div className="popover graphics">
+              Graphics quality
+              {["Low", "Medium", "High"].map((q, i) => (
+                <button
+                  key={q}
+                  aria-pressed={quality === i}
+                  onClick={() => {
+                    engine.current?.quality(i);
+                    setQuality(i);
+                    open("");
+                  }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+          {active === "Home" && (
+            <>
+              <div className="identity">
+                <div className="tag">
+                  <b /> FULL-STACK DEVELOPER
+                </div>
+                <h1>
+                  Jhon Rey Mendiola<span>.</span>
+                </h1>
+                <p>I build web apps in Tacloban City, Philippines.</p>
+              </div>
+              <div className="carTools">
+                {panel === "car" && (
+                  <div className="popover">
+                    {controls.map((c) => (
+                      <button key={c} onClick={() => engine.current?.toggle(c)}>
+                        {c === "Lights" ? "Workshop lights" : c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button
+                  className="carBtn"
+                  aria-expanded={panel === "car"}
+                  onClick={() => open(panel === "car" ? "" : "car")}
+                >
+                  <CarFront size={19} /> Car controls
+                </button>
+              </div>
+            </>
+          )}
+          {hint && <div className="hint">{hint}</div>}
+          {active !== "Home" && arrived && (
+            <div
+              className="shell overlay"
+              key={active}
+              role="region"
+              aria-label={active}
+            >
+              <button
+                aria-label="Back to garage"
+                className="closePanel"
+                onClick={() => go("Home")}
+              >
+                <X />
+              </button>
+              {active === "About" && <About />}
+              {active === "Experience" && (
+                <Experience experiences={portfolio.experiences} />
+              )}
+              {active === "Projects" && (
+                <>
+                  <Projects projects={portfolio.projects} />
+                  {!portfolio.projects.some((p) => /draftal/i.test(p.title)) &&
+                    portfolio.experiences
+                      .filter((j) => /draftal/i.test(j.company))
+                      .map((j) => (
+                        <article key={j.company}>
+                          <h3>{j.company}</h3>
+                          <p>{j.description}</p>
+                        </article>
+                      ))}
+                </>
+              )}
+              {active === "Contact" && <Contact />}
+              <Extras active={active} experiences={portfolio.experiences} />
+            </div>
+          )}
+          <div className="foot">
+            <span>
+              01 &nbsp; / &nbsp; HONDA CITY GM2 &nbsp; &middot; &nbsp; 2010
+            </span>
+            {active === "Home" && (
+              <span>
+                <Rotate3D size={17} /> Drag to orbit
+              </span>
+            )}
           </div>
         </>
       )}
-      {hint && <div className="hint">{hint}</div>}
-      {active !== "Home" && arrived && (
-        <div
-          className="shell overlay"
-          key={active}
-          role="region"
-          aria-label={active}
-        >
-          <button
-            aria-label="Back to garage"
-            className="closePanel"
-            onClick={() => go("Home")}
-          >
-            <X />
-          </button>
-          {active === "About" && <About />}
-          {active === "Experience" && (
-            <Experience experiences={portfolio.experiences} />
-          )}
-          {active === "Projects" && (
-            <>
-              <Projects projects={portfolio.projects} />
-              {!portfolio.projects.some((p) => /draftal/i.test(p.title)) &&
-                portfolio.experiences
-                  .filter((j) => /draftal/i.test(j.company))
-                  .map((j) => (
-                    <article key={j.company}>
-                      <h3>{j.company}</h3>
-                      <p>{j.description}</p>
-                    </article>
-                  ))}
-            </>
-          )}
-          {active === "Contact" && <Contact />}
-          <Extras active={active} experiences={portfolio.experiences} />
-        </div>
-      )}
-      <div className="foot">
-        <span>
-          01 &nbsp; / &nbsp; HONDA CITY GM2 &nbsp; &middot; &nbsp; 2010
-        </span>
-        {active === "Home" && (
-          <span>
-            <Rotate3D size={17} /> Drag to orbit
-          </span>
-        )}
-      </div>
     </main>
+  );
+}
+
+function GarageLoader({
+  target,
+  reveal,
+}: {
+  target: number;
+  reveal: (value: boolean) => void;
+}) {
+  const [percent, setPercent] = useState(0);
+  // Smooth out jumps from cached files without getting ahead of scene readiness.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setPercent((value) => Math.min(value + 1, target));
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, [target]);
+  useEffect(() => {
+    if (percent !== 100) return;
+    const timer = window.setTimeout(() => reveal(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [percent, reveal]);
+  return (
+    <div className="load">
+      <div role="status">
+        {percent === 100
+          ? "Found it. Let’s roll!"
+          : "Looking for the 10mm socket…"}
+      </div>
+      <progress aria-label="Loading garage" max={100} value={percent} />
+      <strong aria-hidden="true">{percent}%</strong>
+    </div>
   );
 }

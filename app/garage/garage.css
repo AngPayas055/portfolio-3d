@@ -373,3 +373,13 @@
 .load button {
   color: var(--highlight);
 }
+
+.load progress {
+  width: min(78vw, 340px);
+  height: 12px;
+  justify-self: center;
+}
+.load strong {
+  font-size: 22px;
+  color: var(--highlight);
+}

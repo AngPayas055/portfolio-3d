@@ -62,13 +62,5 @@ export default function Home() {
     };
   }, []);
 
-  if (!portfolio)
-    return (
-      <main className="garage">
-        <div className="load" role="status">
-          LOADING PORTFOLIO
-        </div>
-      </main>
-    );
   return <Garage portfolio={portfolio} />;
 }

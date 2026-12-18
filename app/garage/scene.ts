@@ -44,6 +44,24 @@ function GarageLighting(scene: T.Scene, renderer: T.WebGLRenderer) {
   }
   return { env, key, sky };
 }
+// Feather the shaft across its width and fade it along the lamp axis.
+function lightTexture(halo: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  const pixels = ctx.createImageData(128, 128);
+  for (let i = 0; i < 128 * 128; i++) {
+    const x = ((i % 128) - 63.5) / 64,
+      t = (Math.floor(i / 128) + 0.5) / 128;
+    const r = Math.hypot(x, 2 * t - 1);
+    const a = halo
+      ? Math.exp(-4.6 * r) + 0.85 * Math.exp(-95 * r * r)
+      : Math.exp(-4 * (x / (0.15 + 0.85 * t)) ** 2) * (1 - t) ** 2;
+    pixels.data.set([255, 255, 255, Math.min(255, 255 * a)], i * 4);
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return new T.CanvasTexture(canvas);
+}
 function HondaCity(car: T.Group) {
   const hinges: T.Object3D[] = [],
     materials = new Map<string, T.MeshStandardMaterial>();
@@ -62,13 +80,60 @@ function HondaCity(car: T.Group) {
     }
   });
   const halogen = "#ffcf65";
-  const beams = [-1, 1].map((s) => {
-    const l = new T.SpotLight(halogen, 0, 5, 0.51, 0.65);
-    l.position.set(0.58 * s, 0.65, 2.23);
-    l.target.position.set(s * 0.73, 0, 4.5);
-    car.add(l, l.target);
-    return l;
-  });
+  const blue = "#167aff";
+  const halo = lightTexture(true),
+    shaft = lightTexture(false);
+  const blend = {
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    toneMapped: false,
+  };
+  const beams = [false, true].flatMap((fog) =>
+    [-1, 1].map((side) => {
+      const color = fog ? blue : halogen;
+      const length = fog ? 1.8 : 3.1;
+      const light = new T.SpotLight(color, 0, length + 1, 0.46, 0.76);
+      light.position.set(
+        side * (fog ? 0.595 : 0.49),
+        fog ? 0.29 : 0.65,
+        fog ? 2.18 : 2.235,
+      );
+      light.target.position
+        .copy(light.position)
+        .add(vec(side * 0.16, -light.position.y, length * 0.72));
+      car.add(light, light.target);
+      const glow = new T.Sprite(
+        new T.SpriteMaterial({ ...blend, map: halo, color }),
+      );
+      glow.scale.setScalar(fog ? 0.69 : 1.04);
+      glow.position.copy(light.position);
+      glow.renderOrder = 4;
+      glow.raycast = () => {};
+      car.add(glow);
+      const rays = new T.Group();
+      rays.position.copy(light.position);
+      rays.lookAt(light.target.position);
+      car.add(rays);
+      const material = new T.MeshBasicMaterial({
+        ...blend,
+        map: shaft,
+        color,
+        side: T.DoubleSide,
+        opacity: fog ? 0.32 : 0.24,
+      });
+      const plane = new T.PlaneGeometry(fog ? 0.76 : 1.22, length);
+      plane.rotateX(-Math.PI / 2);
+      plane.translate(0, 0, length / 2);
+      for (let i = 0; i < 3; i++) {
+        const slice = new T.Mesh(plane, material);
+        slice.rotation.z = (i * Math.PI) / 3;
+        slice.raycast = () => {};
+        rays.add(slice);
+      }
+      return { fog, light, glow, rays };
+    }),
+  );
   return (state: Set<string>, step: number) => {
     for (const o of hinges) {
       const door = o.name.includes("Door"),
@@ -85,13 +150,21 @@ function HondaCity(car: T.Group) {
     }
     for (const [m, k, c] of [
       ["Head", "Headlights", halogen],
-      ["Fog", "Fog lights", "#167aff"],
+      ["Fog", "Fog lights", blue],
       ["Tail", "Taillights", "#fc0412"],
       ["Dash", "Dashboard", "#23cfff"],
     ]) {
-      materials.get(m)?.emissive.set(state.has(k) ? c : "#000000");
+      const mat = materials.get(m);
+      if (mat) {
+        mat.emissive.set(state.has(k) ? c : "#000000");
+        mat.emissiveIntensity = m === "Head" || m === "Fog" ? 3 : 1;
+      }
     }
-    for (const l of beams) l.intensity = state.has("Headlights") ? 10 : 0;
+    for (const { fog, light, glow, rays } of beams) {
+      const on = state.has(fog ? "Fog lights" : "Headlights");
+      light.intensity = on ? (fog ? 16 : 42) : 0;
+      glow.visible = rays.visible = on;
+    }
   };
 }
 export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
@@ -315,6 +388,7 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
       camera.position.y += Math.sin(time * 0.00054) * 0.028;
     camera.lookAt(focus);
   }
+  let firstFrame = true;
   function tick(time: number) {
     if (reduced && !dirty) return;
     dirty = false;
@@ -336,9 +410,17 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     sky.intensity = state.has("Lights") ? 0.18 : 0.48;
     scene.environmentIntensity = state.has("Lights") ? 0.2 : 0.49;
     renderer.render(scene, camera);
+    if (firstFrame) {
+      firstFrame = false;
+      options.progress(100);
+    }
   }
   function release(g: T.Object3D) {
     g.traverse((o) => {
+      if (o instanceof T.Sprite) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      }
       if (o instanceof T.Mesh || o instanceof T.Points) {
         o.geometry.dispose();
         o.material.map?.dispose();
@@ -347,6 +429,7 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
       }
     });
   }
+  options.progress(35);
   new GLTFLoader().load(
     "/city.glb",
     ({ scene: car }) => {
@@ -358,12 +441,14 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
       scene.add(car);
       updateCar = HondaCity(car);
       dirty = true;
+      options.progress(95);
       renderer.setAnimationLoop(tick);
-      options.progress(100);
     },
     (e) => {
       if (!disposed && e.total)
-        options.progress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+        options.progress(
+          35 + Math.min(50, Math.round((e.loaded / e.total) * 50)),
+        );
     },
     () => {
       if (!disposed) options.fail();
