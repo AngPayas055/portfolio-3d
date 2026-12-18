@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { Dispatch, SetStateAction } from "react";
 
@@ -7,6 +7,8 @@ export const sections = [
   "About",
   "Experience",
   "Projects",
+  "Skills",
+  "Services",
   "Contact",
 ] as const;
 

@@ -1,6 +1,10 @@
+﻿import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import type { projects as defaults } from "../portfolio-data";
 
+const available: string[] = JSON.parse(
+  process.env.NEXT_PUBLIC_PROJECT_MEDIA ?? "[]",
+);
 export default function Projects({ projects }: { projects: typeof defaults }) {
   return (
     <section className="section">
@@ -14,9 +18,7 @@ export default function Projects({ projects }: { projects: typeof defaults }) {
         {projects.map((project, index) => (
           <article key={project.title}>
             <div className="projecttop">
-              <small>
-                0{index + 1} / SELECTED PROJECT
-              </small>
+              <small>0{index + 1} / SELECTED PROJECT</small>
 
               <a
                 href={project.link}
@@ -40,6 +42,21 @@ export default function Projects({ projects }: { projects: typeof defaults }) {
               </h3>
 
               <p>{project.description}</p>
+              {project.image &&
+                (!project.image.startsWith("/projects/") ||
+                  available.includes(project.image)) && (
+                  <Image
+                    unoptimized
+                    loading="lazy"
+                    width={600}
+                    height={340}
+                    src={project.image}
+                    alt={project.title + " preview"}
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                  />
+                )}
             </div>
 
             <div
@@ -54,5 +71,5 @@ export default function Projects({ projects }: { projects: typeof defaults }) {
         ))}
       </div>
     </section>
-  )
+  );
 }

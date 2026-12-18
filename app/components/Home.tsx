@@ -1,9 +1,16 @@
-"use client";
+﻿"use client";
 
 import { useRef, type Dispatch, type SetStateAction } from "react";
 import { ArrowUpRight } from "lucide-react";
 
-type Section = "Home" | "About" | "Experience" | "Projects" | "Contact";
+type Section =
+  | "Home"
+  | "About"
+  | "Experience"
+  | "Projects"
+  | "Skills"
+  | "Services"
+  | "Contact";
 
 type HomeHeroProps = {
   setActive: Dispatch<SetStateAction<Section>>;
@@ -33,11 +40,8 @@ export default function HomeHero({ setActive }: HomeHeroProps) {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-          
       <div className="intro">
-        <div className="kicker">
-          — HELLO, I&apos;M JHON REY
-        </div>
+        <div className="kicker">— HELLO, I&apos;M JHON REY</div>
 
         <h1>
           Building digital
@@ -46,24 +50,17 @@ export default function HomeHero({ setActive }: HomeHeroProps) {
         </h1>
 
         <p>
-          I&apos;m a full-stack developer from Tacloban City,
-          Philippines. I turn complex ideas into thoughtful,
-          useful web experiences.
+          I&apos;m a full-stack developer from Tacloban City, Philippines. I
+          turn complex ideas into thoughtful, useful web experiences.
         </p>
 
         <div className="actions">
-          <button
-            className="primary"
-            onClick={() => setActive("Projects")}
-          >
+          <button className="primary" onClick={() => setActive("Projects")}>
             Explore my work
             <ArrowUpRight size={18} />
           </button>
 
-          <button
-            className="secondary"
-            onClick={() => setActive("About")}
-          >
+          <button className="secondary" onClick={() => setActive("About")}>
             More about me ↗
           </button>
         </div>
@@ -98,10 +95,8 @@ export default function HomeHero({ setActive }: HomeHeroProps) {
 
       <div className="herofoot">
         5+ YEARS BUILDING FOR THE WEB
-        <span>
-          FRONTEND / BACKEND / EVERYTHING BETWEEN
-        </span>
+        <span>FRONTEND / BACKEND / EVERYTHING BETWEEN</span>
       </div>
     </section>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { projects, experiences } from "./portfolio-data";
@@ -9,7 +9,8 @@ import Experience from "./components/Experience";
 import About from "./components/About";
 import HomeHero from "./components/Home";
 import Sidebar, { type Section } from "./components/Sidebar";
-import LoadingScreen from "./components/LoadingScreen";
+import Garage from "./garage/Garage";
+import Extras from "./garage/Extras";
 
 import { api } from "./api-origin";
 
@@ -23,7 +24,8 @@ export default function Home() {
     const timer = window.setTimeout(() => {
       let session: string | undefined;
       try {
-        session = sessionStorage.getItem("portfolio-tab") || crypto.randomUUID();
+        session =
+          sessionStorage.getItem("portfolio-tab") || crypto.randomUUID();
         sessionStorage.setItem("portfolio-tab", session);
       } catch {
         // Count the page load even when tab storage is unavailable.
@@ -49,7 +51,8 @@ export default function Home() {
           }
         })
         .catch(() => {
-          if (!controller.signal.aborted) console.warn("Using bundled portfolio");
+          if (!controller.signal.aborted)
+            console.warn("Using bundled portfolio");
         });
     }, 0);
     return () => {
@@ -59,42 +62,37 @@ export default function Home() {
   }, []);
 
   const [active, setActive] = useState<Section>("Home");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    const timer = window.setTimeout(
-      () => setLoading(false),
-      reduced ? 100 : 2300,
+  const [classic, setClassic] = useState(false);
+  if (!classic)
+    return (
+      <Garage
+        portfolio={portfolio}
+        skip={(name) => {
+          setActive(name);
+          setClassic(true);
+        }}
+      />
     );
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
   return (
     <>
-      {loading && (
-        <LoadingScreen onSkip={() => setLoading(false)} />
-      )}
-      <main
-        inert={loading}
-        aria-hidden={loading}
-        className={`shell theme-${active.toLowerCase()}`}
-      >        
+      <button className="reenter" onClick={() => setClassic(false)}>
+        Enter garage
+      </button>
+      <main className={`shell theme-${active.toLowerCase()}`}>
         <Sidebar active={active} setActive={setActive} />
         <div className="content">
           <header>
             PORTFOLIO / 2026
             <span>DESIGN × DEVELOPMENT</span>
           </header>
-          {active === "Home" && (<HomeHero setActive={setActive} />)}
-          {active === "About" && (<About />)}
-          {active === "Experience" && (<Experience experiences={portfolio.experiences} />)}
-          {active === "Projects" && (<Projects projects={portfolio.projects} />)}
-          {active === "Contact" && (<Contact />)}
+          {active === "Home" && <HomeHero setActive={setActive} />}
+          {active === "About" && <About />}
+          {active === "Experience" && (
+            <Experience experiences={portfolio.experiences} />
+          )}
+          {active === "Projects" && <Projects projects={portfolio.projects} />}
+          {active === "Contact" && <Contact />}
+          <Extras active={active} experiences={portfolio.experiences} />
           <Footer />
         </div>
       </main>
