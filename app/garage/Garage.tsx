@@ -5,7 +5,6 @@ import {
   SlidersHorizontal,
   Rotate3D,
   X,
-  ArrowUpRight,
   CarFront,
 } from "lucide-react";
 import type { projects, experiences } from "../portfolio-data";
@@ -16,15 +15,9 @@ import Contact from "../components/Contact";
 import Extras from "./Extras";
 import { sections, controls, type Stop } from "./config";
 import type { GarageScene } from "./scene";
-import "./garage.css";
+
 type Portfolio = { projects: typeof projects; experiences: typeof experiences };
-export default function Garage({
-  portfolio,
-  skip,
-}: {
-  portfolio: Portfolio;
-  skip: (s: Stop) => void;
-}) {
+export default function Garage({ portfolio }: { portfolio: Portfolio }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof GarageScene> | null>(null);
   const [active, setActive] = useState<Stop>("Home"),
@@ -32,6 +25,8 @@ export default function Garage({
     [percent, progress] = useState(0),
     [hint, tip] = useState(""),
     [panel, open] = useState(""),
+    [failed, setFailed] = useState(false),
+    [quality, setQuality] = useState(2),
     [sound, mute] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   function go(s: Stop) {
@@ -41,12 +36,12 @@ export default function Garage({
     ready(false);
     engine.current?.travel(s);
   }
-  const initial = useRef({ portfolio, skip });
+
   useEffect(() => {
     let cancelled = false;
-    const { portfolio: data, skip: fallback } = initial.current;
+    const data = portfolio;
     const fail = () => {
-      if (!cancelled) fallback("Home");
+      if (!cancelled) setFailed(true);
     };
     import("./scene")
       .then(({ GarageScene }) => {
@@ -77,7 +72,7 @@ export default function Garage({
       audio.current?.close();
       window.removeEventListener("keydown", escape);
     };
-  }, []);
+  }, [portfolio]);
   function ambient() {
     if (!audio.current) {
       const a = (audio.current = new AudioContext());
@@ -94,6 +89,15 @@ export default function Garage({
     else audio.current.resume();
     mute(!sound);
   }
+  if (failed)
+    return (
+      <main className="garage">
+        <div className="load" role="alert">
+          Could not load the 3D garage. Check WebGL and your connection.
+          <button onClick={() => window.location.reload()}>Retry</button>
+        </div>
+      </main>
+    );
   return (
     <main className="garage">
       <canvas
@@ -148,8 +152,10 @@ export default function Garage({
           {["Low", "Medium", "High"].map((q, i) => (
             <button
               key={q}
+              aria-pressed={quality === i}
               onClick={() => {
                 engine.current?.quality(i);
+                setQuality(i);
                 open("");
               }}
             >
@@ -235,9 +241,6 @@ export default function Garage({
             <Rotate3D size={17} /> Drag to orbit
           </span>
         )}
-        <button onClick={() => skip(active)}>
-          Skip 3D Experience <ArrowUpRight size={16} />
-        </button>
       </div>
     </main>
   );

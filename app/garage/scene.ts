@@ -152,11 +152,9 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
   let active: Stop = "Home",
     angle = 0.711,
     zoom = 1,
-    quality = 1,
+    quality = 2,
     last = performance.now(),
-    elapsed = 1,
-    frames = 0,
-    measure = 0;
+    elapsed = 1;
   const focus = vec(),
     origin = vec(),
     startFocus = vec(),
@@ -337,13 +335,6 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     sky.intensity = state.has("Lights") ? 0.18 : 0.48;
     scene.environmentIntensity = state.has("Lights") ? 0.2 : 0.49;
     renderer.render(scene, camera);
-    if (frames++ < 60) {
-      measure += dt;
-      if (frames === 60 && measure > 2.5 && quality === 1) {
-        quality = 0;
-        resize();
-      }
-    }
   }
   function release(g: T.Object3D) {
     g.traverse((o) => {
@@ -382,7 +373,6 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     travel,
     toggle,
     quality(n: number) {
-      frames = 61;
       quality = n;
       resize();
     },

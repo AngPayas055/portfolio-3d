@@ -6,18 +6,18 @@ From frontend, use Node 22 and run the following commands.
 
 ```sh
 npm ci
-npm run dev -- --hostname 127.0.0.1 --port 3026
+npm run dev
 ```
 
-Open http://127.0.0.1:3026. In another terminal run `node garage-test.mjs` with Chrome installed. The script uses Playwright Core, writes temporary JPEGs, checks reduced motion and ordinary navigation and simulates unavailable WebGL. That final case intentionally produces a WebGL context error in Chrome. Use `npm run lint` and `npm run build` before deployment.
+Open http://localhost:3000. In another terminal run `node garage-test.mjs` with Chrome installed. The script uses Playwright Core, writes temporary JPEGs, checks reduced motion and ordinary navigation and simulates unavailable WebGL. That final case intentionally produces a WebGL context error in Chrome. Use `npm run lint` and `npm run build` before deployment.
 
-Development uses the bundled portfolio when NEXT_PUBLIC_API_URL is absent. Set that public origin to the existing backend to enable development contact submission, visit tracking and portfolio updates. Keep private values on the backend. Production retains the previous API default in app/api-origin.ts. Confirm the deployed frontend origin is allowed by the backend. This frontend clone has the neighboring local repository as its Git origin.
+Run npm run dev from the sibling backend folder in a separate terminal. Development defaults to http://localhost:4000. Open /admin for the private dashboard and inbox. NEXT_PUBLIC_API_URL overrides the API origin. If the portfolio request fails, the garage uses bundled records for that visit. Production retains the previous API default in app/api-origin.ts. Confirm the deployed frontend origin is allowed by the backend. This frontend clone has the neighboring local repository as its Git origin.
 
 Project previews load when the image files referenced by app/portfolio-data.ts are present under public/projects at build time. The source checkout did not include those GIFs. Draftal is listed in work history and represented using its existing job description. Services use the requested categories and descriptions based on that history.
 
 ## Scene
 
-The Next.js page loads Three.js dynamically. app/garage/config.ts defines the seven camera stops, transition length and car menu. scene.ts handles rendering, motion, picking and hinges. room.ts builds the workshop, batches repeated meshes and paints signs and concrete textures at runtime. Use the top navigation or click stations. Drag the home view to orbit, scroll to zoom, and use Escape to return home. Skip 3D Experience opens the HTML version. Audio starts muted.
+The Next.js page loads Three.js dynamically. app/garage/config.ts defines the seven camera stops, transition length and car menu. scene.ts handles rendering, motion, picking and hinges. room.ts builds the workshop, batches repeated meshes and paints signs and concrete textures at runtime. Use the top navigation or click stations. Drag the home view to orbit, scroll to zoom, and use Escape to return home. Graphics default to High. The garage requires WebGL and offers a retry if initialization fails. Audio starts muted.
 
 ## Editable car and export
 

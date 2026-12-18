@@ -2,23 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { projects, experiences } from "./portfolio-data";
-import Footer from "./components/Footer";
-import Contact from "./components/Contact";
-import Projects from "./components/Projects";
-import Experience from "./components/Experience";
-import About from "./components/About";
-import HomeHero from "./components/Home";
-import Sidebar, { type Section } from "./components/Sidebar";
 import Garage from "./garage/Garage";
-import Extras from "./garage/Extras";
-
+import "./garage/garage.css";
 import { api } from "./api-origin";
 
 export default function Home() {
-  const [portfolio, setPortfolio] = useState({ projects, experiences });
+  const [portfolio, setPortfolio] = useState<{
+    projects: typeof projects;
+    experiences: typeof experiences;
+  } | null>(null);
 
   useEffect(() => {
-    if (!api) return;
     const controller = new AbortController();
     // Wait until after React's development effect replay.
     const timer = window.setTimeout(() => {
@@ -42,17 +36,24 @@ export default function Home() {
         })
         .catch(() => console.warn("Visit tracking unavailable"));
 
-      fetch(api + "/api/portfolio", { signal: controller.signal })
+      fetch(api + "/api/portfolio", {
+        cache: "no-store",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      })
         .then(async (response) => {
-          if (!response.ok) return;
+          if (!response.ok) throw new Error("Portfolio unavailable");
           const data = await response.json();
           if (Array.isArray(data.projects) && Array.isArray(data.experiences)) {
             setPortfolio(data);
-          }
+          } else throw new Error("Invalid portfolio response");
         })
         .catch(() => {
-          if (!controller.signal.aborted)
-            console.warn("Using bundled portfolio");
+          if (!controller.signal.aborted) {
+            console.warn(
+              "Using bundled portfolio because the API is unavailable",
+            );
+            setPortfolio({ projects, experiences });
+          }
         });
     }, 0);
     return () => {
@@ -61,41 +62,13 @@ export default function Home() {
     };
   }, []);
 
-  const [active, setActive] = useState<Section>("Home");
-  const [classic, setClassic] = useState(false);
-  if (!classic)
+  if (!portfolio)
     return (
-      <Garage
-        portfolio={portfolio}
-        skip={(name) => {
-          setActive(name);
-          setClassic(true);
-        }}
-      />
-    );
-  return (
-    <>
-      <button className="reenter" onClick={() => setClassic(false)}>
-        Enter garage
-      </button>
-      <main className={`shell theme-${active.toLowerCase()}`}>
-        <Sidebar active={active} setActive={setActive} />
-        <div className="content">
-          <header>
-            PORTFOLIO / 2026
-            <span>DESIGN × DEVELOPMENT</span>
-          </header>
-          {active === "Home" && <HomeHero setActive={setActive} />}
-          {active === "About" && <About />}
-          {active === "Experience" && (
-            <Experience experiences={portfolio.experiences} />
-          )}
-          {active === "Projects" && <Projects projects={portfolio.projects} />}
-          {active === "Contact" && <Contact />}
-          <Extras active={active} experiences={portfolio.experiences} />
-          <Footer />
+      <main className="garage">
+        <div className="load" role="status">
+          LOADING PORTFOLIO
         </div>
       </main>
-    </>
-  );
+    );
+  return <Garage portfolio={portfolio} />;
 }
