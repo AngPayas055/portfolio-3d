@@ -383,3 +383,74 @@
   font-size: 22px;
   color: var(--highlight);
 }
+
+.foot .orbitPrompt[data-guided="true"],
+.carTools[data-guided="true"] .carBtn {
+  animation: garagePulse 1.2s ease-in-out infinite alternate;
+}
+.foot .orbitPrompt[data-guided="true"] {
+  background: #ff692e;
+  color: #14110f;
+  border-radius: 8px;
+  font-weight: bold;
+  padding: 9px 14px;
+  white-space: nowrap;
+}
+.orbitPrompt[data-guided="true"] svg {
+  animation: garageSwipe 1s ease-in-out infinite alternate;
+}
+.endTour {
+  margin-left: auto;
+  padding: 10px 0;
+}
+.popover button[data-cue="true"] {
+  background: #ff692e;
+  color: #111;
+  border-radius: 5px;
+  font-weight: bold;
+}
+@keyframes garagePulse {
+  from {
+    box-shadow: 0 0 0 2px #ff692e77;
+  }
+  to {
+    box-shadow:
+      0 0 0 7px #ff692e35,
+      0 0 28px #ff692e66;
+  }
+}
+@keyframes garageSwipe {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+@media (max-width: 820px), (max-height: 580px) {
+  .carTools .popover[data-preview="true"] {
+    padding: 5px;
+    width: 165px;
+  }
+  .carTools .popover[data-preview="true"] button[data-cue="false"] {
+    display: none;
+  }
+  .foot .orbitPrompt[data-guided="true"] {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 820px) {
+  .carTools .popover[data-preview="true"] {
+    bottom: 0;
+    left: calc(100% + 7px);
+    width: clamp(120px, 40vw, 170px);
+  }
+  .carTools .popover[data-preview="true"] button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .carTools[data-guided="true"] .carBtn {
+    padding: 13px 10px;
+  }
+}

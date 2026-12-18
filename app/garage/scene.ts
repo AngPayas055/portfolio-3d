@@ -2,11 +2,12 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GarageEnvironment } from "./room";
-import { stops, sections, seconds, type Stop } from "./config";
+import { controls, stops, sections, seconds, type Stop } from "./config";
 
 type Options = {
   projects: string[];
   jobs: string[];
+  guide: (step: string) => void;
   go: (name: Stop) => void;
   progress: (n: number) => void;
   tip: (s: string) => void;
@@ -279,7 +280,48 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
+
+  // Preview states never mutate the visitor's switches.
+  let touring = false,
+    tourTime = 0,
+    currentCue = "";
+  const preview = new Set<string>();
+  function cue(next: string) {
+    if (next === currentCue) return;
+    preview.clear();
+    if (controls.includes(next)) preview.add(next);
+    currentCue = next;
+    options.guide(next);
+  }
+  function stopTour() {
+    if (!touring) return;
+    touring = false;
+    cue("");
+    dirty = true;
+  }
+  function advanceTour(dt: number) {
+    tourTime += dt;
+    const turn = T.MathUtils.clamp((tourTime - 1.2) / 7, 0, 1);
+    const after = tourTime - 8.2;
+    if (after < 0 || currentCue === "orbit") {
+      angle =
+        turn === 1 ? 0.711 : 0.711 + 2 * Math.PI * turn * turn * (3 - 2 * turn);
+      frame();
+    }
+    if (after < 0) return;
+    if (after < 0.85) {
+      cue("controls");
+      return;
+    }
+    const index = Math.floor((after - 0.85) / 1.2);
+    if (index >= controls.length) {
+      stopTour();
+      return;
+    }
+    cue(controls[index]);
+  }
   function travel(name: Stop) {
+    stopTour();
     if (name === "Skills") toggle("Drawers");
     fromFov = camera.fov;
     origin.copy(camera.position);
@@ -325,6 +367,7 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
   let down: number | undefined,
     prev = 0;
   canvas.onpointerdown = (e) => {
+    stopTour();
     down = prev = e.clientX;
     canvas.setPointerCapture(e.pointerId);
   };
@@ -336,6 +379,7 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
       options.tip("");
       return;
     }
+    if (touring) return;
     const name = hit(e);
     canvas.classList.toggle("hovered", !!name);
     canvas.style.cursor = name ? "pointer" : "grab";
@@ -361,6 +405,7 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     } else if (name) toggle(name);
   };
   canvas.onwheel = (e) => {
+    stopTour();
     if (active === "Home") {
       zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.0006, 0.66, 1.1);
       frame();
@@ -395,9 +440,11 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     const dt = Math.min(0.25, (time - last) / 1000);
     last = time;
     if (!reduced) dust.rotation.y = time * 0.000009;
+    if (touring) advanceTour(dt);
     CameraController(dt, time);
     const step = reduced ? 1 : 1 - Math.exp(-dt * 6);
-    updateCar?.(state, step);
+    const switches = touring ? preview : state;
+    updateCar?.(switches, step);
     drawers.forEach(
       (o, i) =>
         (o.position.z +=
@@ -406,9 +453,9 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
             o.position.z) *
           step),
     );
-    key.intensity = state.has("Lights") ? 0.19 : 1.26;
-    sky.intensity = state.has("Lights") ? 0.18 : 0.48;
-    scene.environmentIntensity = state.has("Lights") ? 0.2 : 0.49;
+    key.intensity = switches.has("Lights") ? 0.19 : 1.26;
+    sky.intensity = switches.has("Lights") ? 0.18 : 0.48;
+    scene.environmentIntensity = switches.has("Lights") ? 0.2 : 0.49;
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;
@@ -456,6 +503,13 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
   );
   canvas.addEventListener("webglcontextlost", options.fail);
   return {
+    startTour() {
+      if (reduced || disposed || active !== "Home") return;
+      tourTime = 0;
+      touring = true;
+      cue("orbit");
+    },
+    stopTour,
     travel,
     toggle,
     quality(n: number) {

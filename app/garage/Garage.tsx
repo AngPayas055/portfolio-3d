@@ -24,6 +24,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
     [arrived, ready] = useState(true),
     [target, progress] = useState(10),
     [revealed, reveal] = useState(false),
+    [cue, guide] = useState(""),
     [hint, tip] = useState(""),
     [panel, open] = useState(""),
     [failed, setFailed] = useState(false),
@@ -50,6 +51,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
         if (cancelled || !canvas.current) return;
         progress(25);
         engine.current = GarageScene(canvas.current, {
+          guide,
           go,
           progress,
           tip,
@@ -76,6 +78,11 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
       window.removeEventListener("keydown", escape);
     };
   }, [portfolio]);
+  useEffect(() => {
+    if (revealed) engine.current?.startTour();
+  }, [revealed]);
+  const demo = controls.includes(cue);
+  const showMenu = panel === "car" || demo;
   function ambient() {
     if (!audio.current) {
       const a = (audio.current = new AudioContext());
@@ -102,7 +109,11 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
       </main>
     );
   return (
-    <main className="garage">
+    <main
+      className="garage"
+      onClickCapture={() => engine.current?.stopTour()}
+      onKeyDownCapture={() => engine.current?.stopTour()}
+    >
       <canvas
         ref={canvas}
         aria-label="Honda City garage. Drag to orbit and scroll to zoom."
@@ -180,11 +191,18 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                 </h1>
                 <p>I build web apps in Tacloban City, Philippines.</p>
               </div>
-              <div className="carTools">
-                {panel === "car" && (
-                  <div className="popover">
+              <div
+                className="carTools"
+                data-guided={cue === "controls" || demo}
+              >
+                {showMenu && (
+                  <div className="popover" data-preview={demo}>
                     {controls.map((c) => (
-                      <button key={c} onClick={() => engine.current?.toggle(c)}>
+                      <button
+                        key={c}
+                        data-cue={cue === c}
+                        onClick={() => engine.current?.toggle(c)}
+                      >
                         {c === "Lights" ? "Workshop lights" : c}
                       </button>
                     ))}
@@ -192,15 +210,15 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                 )}
                 <button
                   className="carBtn"
-                  aria-expanded={panel === "car"}
-                  onClick={() => open(panel === "car" ? "" : "car")}
+                  aria-expanded={showMenu}
+                  onClick={() => open(showMenu ? "" : "car")}
                 >
                   <CarFront size={19} /> Car controls
                 </button>
               </div>
             </>
           )}
-          {hint && <div className="hint">{hint}</div>}
+          {hint && !cue && <div className="hint">{hint}</div>}
           {active !== "Home" && arrived && (
             <div
               className="shell overlay"
@@ -242,9 +260,17 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
               01 &nbsp; / &nbsp; HONDA CITY GM2 &nbsp; &middot; &nbsp; 2010
             </span>
             {active === "Home" && (
-              <span>
-                <Rotate3D size={17} /> Drag to orbit
+              <span className="orbitPrompt" data-guided={cue === "orbit"}>
+                <Rotate3D size={17} /> Drag or swipe to orbit
               </span>
+            )}
+            {cue && (
+              <button
+                className="endTour"
+                onClick={() => engine.current?.stopTour()}
+              >
+                End intro <X size={15} />
+              </button>
             )}
           </div>
         </>
