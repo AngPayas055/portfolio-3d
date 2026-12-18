@@ -15,6 +15,7 @@ import Contact from "../components/Contact";
 import Extras from "./Extras";
 import { sections, controls, type Stop } from "./config";
 import type { GarageScene } from "./scene";
+import StandardPortfolio from "../StandardPortfolio";
 
 type Portfolio = { projects: typeof projects; experiences: typeof experiences };
 export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
@@ -40,7 +41,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
   }
 
   useEffect(() => {
-    if (!portfolio) return;
+    if (!portfolio || failed) return;
     let cancelled = false;
     const data = portfolio;
     const fail = () => {
@@ -77,7 +78,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
       audio.current?.close();
       window.removeEventListener("keydown", escape);
     };
-  }, [portfolio]);
+  }, [portfolio, failed]);
   useEffect(() => {
     if (revealed) engine.current?.startTour();
   }, [revealed]);
@@ -99,15 +100,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
     else audio.current.resume();
     mute(!sound);
   }
-  if (failed)
-    return (
-      <main className="garage">
-        <div className="load" role="alert">
-          Could not load the 3D garage. Check WebGL and your connection.
-          <button onClick={() => window.location.reload()}>Retry</button>
-        </div>
-      </main>
-    );
+  if (failed) return <StandardPortfolio {...portfolio} garageFailed />;
   return (
     <main
       className="garage"
@@ -308,6 +301,7 @@ function GarageLoader({
       </div>
       <progress aria-label="Loading garage" max={100} value={percent} />
       <strong aria-hidden="true">{percent}%</strong>
+      <a className="standardLink" href="/portfolio">View standard portfolio</a>
     </div>
   );
 }

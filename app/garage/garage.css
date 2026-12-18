@@ -1,3 +1,10 @@
+.load .standardLink {
+  color: #ff956a;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  letter-spacing: normal;
+  padding: 12px 0;
+}
 .garage {
   position: fixed;
   inset: 0;
