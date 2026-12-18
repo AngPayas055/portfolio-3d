@@ -1,4 +1,4 @@
-﻿import bpy, math, os
+import bpy, math, os
 from math import *
 from mathutils import Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -176,8 +176,11 @@ for s in [-1,1]:
   tube(silver,[(x,s*2.217,z+h) for x,h in path],.007,p)
  z=.703 if p else .423
  band(white,[(-.195,.195,z-.069,z-.069),(-.195,.195,z+.069,z+.069)],.052,p)
- font=bpy.data.curves.new('Plate','FONT');font.body='JHON DEV';font.align_x='CENTER';font.align_y='CENTER';font.size=.073;font.extrude=.001;font.materials.append(trim)
+ font=bpy.data.curves.new('Plate','FONT');font.body='jmendiola.com';font.align_x='CENTER';font.align_y='CENTER';font.size=.073;font.extrude=.001;font.materials.append(trim)
  o=link(bpy.data.objects.new('Plate',font));o.rotation_euler=(pi/2,0,pi if p else 0);o.location=(0,s*2.231,z)
+ bpy.context.view_layer.update()
+ font.size *= .352 / o.dimensions.x
+ bpy.context.view_layer.update()
  bpy.context.view_layer.objects.active=o;o.select_set(True);bpy.ops.object.convert(target='MESH');o.select_set(False)
  if p:o.parent=p;o.location-=p.location
 for x in [-.805,.805]:

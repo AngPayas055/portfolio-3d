@@ -61,8 +61,9 @@ function HondaCity(car: T.Group) {
       if (m.name === "Smoke" || m.name === "Lens") m.depthWrite = false;
     }
   });
+  const halogen = "#ffcf65";
   const beams = [-1, 1].map((s) => {
-    const l = new T.SpotLight(0xe0f3ff, 0, 5, 0.51, 0.65);
+    const l = new T.SpotLight(halogen, 0, 5, 0.51, 0.65);
     l.position.set(0.58 * s, 0.65, 2.23);
     l.target.position.set(s * 0.73, 0, 4.5);
     car.add(l, l.target);
@@ -83,8 +84,8 @@ function HondaCity(car: T.Group) {
       o.rotation[axis] += (goal - o.rotation[axis]) * step;
     }
     for (const [m, k, c] of [
-      ["Head", "Headlights", "#cfecff"],
-      ["Fog", "Fog lights", "#ffe2a0"],
+      ["Head", "Headlights", halogen],
+      ["Fog", "Fog lights", "#167aff"],
       ["Tail", "Taillights", "#fc0412"],
       ["Dash", "Dashboard", "#23cfff"],
     ]) {

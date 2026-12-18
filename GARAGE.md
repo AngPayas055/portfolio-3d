@@ -1,4 +1,4 @@
-﻿# The Developer's Garage
+# The Developer's Garage
 
 ## Run and verify
 
@@ -27,6 +27,6 @@ Open assets/City.blend in Blender 4.3.2. The meshes are grouped by material unde
 blender --background --python assets/city.py
 ```
 
-The car mesh was authored for this project using the two supplied photographs. Both plates use JHON DEV. Dimensions, interior surfaces and unseen mechanical details are estimates. The GLB uses shared PBR materials and geometry grouped by hinge and material. No external texture downloads or decoder are required.
+The car mesh was authored for this project using the two supplied photographs. Both plates use jmendiola.com. Dimensions, interior surfaces and unseen mechanical details are estimates. The GLB uses shared PBR materials and geometry grouped by hinge and material. No external texture downloads or decoder are required.
 
 The room geometry, generated textures, favicon and synthesized hum are original to this implementation. Three.js and its RoomEnvironment, GLTFLoader and RoundedBoxGeometry addons are MIT licensed. Icons come from the portfolio's existing Lucide package under the ISC and MIT licenses. No third-party vehicle meshes, games, recorded sounds or photographs are bundled. Honda and Mugen names and associated marks belong to their respective owners.
