@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { CookiePreferences } from "./VisitHistory";
 import Services from "./services/Services";
 import Link from "next/link";
 import { contactHref, type Content } from "./content";
@@ -71,6 +72,7 @@ export default function StandardPortfolio({ content, garageFailed }: Props) {
             </article>
           ))}
         </section>
+        <CookiePreferences />
       </div>
     </main>
   );

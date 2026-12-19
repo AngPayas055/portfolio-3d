@@ -11,7 +11,8 @@ import EmailLogin from "./EmailLogin";
 import styles from "./admin.module.css";
 
 type Visit = { visitorId?: string; duration?: number; interactions?: string[]; at: string; session: string | null; browser: string; device: string };
-type Report = { expiresAt: number; total: number; visits: Visit[] };
+type LinkedContact = { visitorId: string; name: string; email: string; createdAt: string };
+type Report = { linked?: LinkedContact[]; expiresAt: number; total: number; visits: Visit[] };
 
 const timeZone = "Asia/Manila";
 const timestamp = new Intl.DateTimeFormat("en-PH", {
@@ -166,6 +167,11 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
   const first = new Map<string, Visit>();
   for (const v of report.visits) if (v.visitorId) first.set(v.visitorId, v);
   const groups = new Map<string, Visit[]>();
+  const contacts = new Map<string, LinkedContact[]>();
+  for (const contact of report.linked ?? []) {
+    if (!contacts.has(contact.visitorId)) contacts.set(contact.visitorId, []);
+    contacts.get(contact.visitorId)!.push(contact);
+  }
   const returning = new Set<string>();
   let seconds = 0, measured = 0;
   visits.forEach((v, i) => {
@@ -243,9 +249,17 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
         <tbody>
           {[...groups].map(([key, rows]) => {
             const latest = rows[0];
+            const submitted = contacts.get(key) ?? [];
+            const label = submitted.length === 1 ? submitted[0].name :
+              submitted.length ? submitted.length + " linked messages" : "Anonymous " + key.slice(0, 12);
             return <tr key={key}>
               <td><details>
-                <summary>{latest.visitorId ? key.slice(0, 12) + " \u00b7 " + (returning.has(key) ? "Returning" : "New") : "Legacy"}</summary>
+                <summary>{latest.visitorId ? label + " \u00b7 " + (returning.has(key) ? "Returning" : "New") : "Legacy"}</summary>
+                {submitted.map((contact, i) => <div key={i}>
+                  <b>Contact submitted &middot; {timestamp.format(new Date(contact.createdAt))}</b>
+                  <div>{contact.name} &middot; {contact.email}</div>
+                  <small>Self-reported &middot; Unverified</small>
+                </div>)}
                 {rows.map((v, i) => <div key={i}>
                   <b>{timestamp.format(new Date(v.at))} &middot; {v.browser} &middot; {v.device}</b>
                   <div>{v.visitorId ? (first.get(key) === v ? "New" : "Returning") : "Legacy"} &middot; {v.duration == null ? "Duration unavailable" : duration(v.duration)} &middot; {v.session || "Ungrouped"}</div>

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
+import LinkVisits from "./LinkVisits";
 import { sendContact } from "./sendContact";
 
 export default function ContactForm() {
@@ -40,6 +41,7 @@ export default function ContactForm() {
           <textarea name="message" rows={5} maxLength={3000} required placeholder="What would you like to talk about?" />
         </label>
         <input hidden name="website" autoComplete="off" tabIndex={-1} aria-hidden="true" />
+        <LinkVisits disabled={sending} />
         <p>Your message and contact details go to my private inbox so I can reply.</p>
         {error && <p role="alert">{error}</p>}
         <button disabled={sending}>{sending ? "Sending…" : "Send message"} <ArrowUpRight size={19} /></button>

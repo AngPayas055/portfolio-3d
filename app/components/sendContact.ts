@@ -4,10 +4,12 @@
 export async function sendContact(fields: Record<string, FormDataEntryValue>) {
   try {
     if (!api) throw new Error();
-    const result = await fetch(api + "/api/contact", {
+    const { linkVisits, ...contact } = fields;
+    const linked = typeof linkVisits === "string" && linkVisits.length > 0;
+    const result = await fetch(linked ? "/admin/session?view=contact" : api + "/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(fields),
+      body: JSON.stringify(linked ? { ...contact, linkVisits: true, session: linkVisits } : contact),
       redirect: "error",
       signal: AbortSignal.timeout(30000),
     });

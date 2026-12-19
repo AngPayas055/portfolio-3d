@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { preference, setPreference, notifyPreferences } from "./preferences";
+
+const Preferences = createContext<() => void>(() => {});
+
+export function CookiePreferences() {
+  const show = useContext(Preferences);
+  return <button type="button" data-preferences onClick={show}>Cookie preferences</button>;
+}
 
 function allowed() {
   return preference("portfolio_exclude") !== "1" && preference("portfolio_analytics") === "yes";
@@ -15,7 +22,9 @@ function send(data: object) {
   }).catch(() => null);
 }
 
-function observe(path: string) {
+export const ActiveVisit = createContext("");
+
+function observe(path: string, setSession: (session: string) => void) {
   let stopped = false;
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -35,6 +44,7 @@ function observe(path: string) {
     const visitor = preference("portfolio_visitor");
     if (!visitor) return;
     const session = crypto.randomUUID();
+    setSession(session);
     const interactions = [path === "/" ? "Home" : path === "/services" ? "Services" : "Portfolio"];
     let visible = document.hidden ? null : performance.now();
     let elapsed = 0;
@@ -64,7 +74,7 @@ function observe(path: string) {
     window.addEventListener("portfolio-section", e => record((e as CustomEvent).detail), { signal });
     document.addEventListener("click", e => {
       const item = e.target instanceof Element && e.target.closest("a,button");
-      if (!item || item.closest(".cookie-choice")) return;
+      if (!item || item.closest(".cookie-choice, [data-preferences]")) return;
       record(item.getAttribute("data-visit") || (item.matches("a") ? "Link" : "Button"));
     }, { signal, capture: true });
     document.addEventListener("visibilitychange", () => {
@@ -82,6 +92,7 @@ function observe(path: string) {
   const timer = setTimeout(start, 0);
   return () => {
     stopped = true;
+    setSession("");
     clearTimeout(timer);
     clearTimeout(retry);
     listeners.abort();
@@ -89,7 +100,8 @@ function observe(path: string) {
   };
 }
 
-export default function VisitHistory() {
+export default function VisitHistory({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = useState("");
   const path = usePathname();
   const [choice, setChoice] = useState("");
   const [open, setOpen] = useState(false);
@@ -114,7 +126,7 @@ export default function VisitHistory() {
   }, []);
   const admin = path.startsWith("/admin");
   useEffect(() => {
-    if (enabled && !admin && !adminSession) return observe(path);
+    if (enabled && !admin && !adminSession) return observe(path, setSession);
   }, [enabled, admin, adminSession, path]);
   function choose(value: string) {
     setPreference("portfolio_analytics", value);
@@ -124,12 +136,12 @@ export default function VisitHistory() {
     setOpen(false);
     notifyPreferences();
   }
-  if (admin || !choice) return null;
-  return <aside className="cookie-choice" aria-label="Cookie preferences">
-    {open || choice === "unset" ? <>
+  return <ActiveVisit.Provider value={enabled && !admin && !adminSession ? session : ""}>
+    <Preferences.Provider value={() => setOpen(true)}>{children}</Preferences.Provider>
+    {!admin && (open || choice === "unset") && <aside className="cookie-choice" aria-label="Cookie preferences">
       <p>Allow analytics cookies? An anonymous browser ID helps me count return visits, visible time and clicks. You can change this anytime.</p>
       <button onClick={() => choose("no")}>Reject</button>
       <button onClick={() => choose("yes")}>Accept analytics</button>
-    </> : <button onClick={() => setOpen(true)}>Cookies</button>}
-  </aside>;
+    </aside>}
+  </ActiveVisit.Provider>;
 }

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState, useRef } from "react";
+﻿import { CookiePreferences } from "../VisitHistory";
+import { useEffect, useState, useRef } from "react";
 import {
   Volume2,
   VolumeX,
@@ -166,6 +167,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                   {q}
                 </button>
               ))}
+              <CookiePreferences />
             </div>
           )}
           {active === "Home" && (

@@ -25,3 +25,12 @@
 .cookie-choice button { cursor: pointer; padding: 6px 12px; margin: 4px; border-radius: 8px; color: inherit }
 .cookie-choice p ~ button { background: #334238; margin: 6px 4px 12px 12px }
 .cookie-choice button:hover { background: #48594d }
+
+form label.link-visits {
+  display: flex; align-items: flex-start; gap: 10px; margin: 14px 0;
+  font: 400 14px/1.45 system-ui; text-transform: none; letter-spacing: normal;
+}
+form label.link-visits input[type="checkbox"] {
+  appearance: auto; flex: none; width: 18px; height: 18px; padding: 0;
+  margin: 1px 0 0; cursor: pointer; accent-color: var(--highlight, #ff733c);
+}

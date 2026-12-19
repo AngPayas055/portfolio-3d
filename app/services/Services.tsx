@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, CircleCheck, LoaderCircle } from "lucide-react";
+import LinkVisits from "../components/LinkVisits";
 import { sendContact } from "../components/sendContact";
 import { PanelsTopLeft, CalendarCheck, Blocks, ShieldCheck, Gauge, ServerCog } from "lucide-react";
 import type { Offer } from "./offers";
@@ -89,7 +90,7 @@ export default function Services({ standalone = false, content }: { standalone?:
     setError("");
     setSending(true);
     const problem = await sendContact({
-      name: read("name"), email: read("email"), website: read("website"), message,
+      name: read("name"), email: read("email"), website: read("website"), message, linkVisits: read("linkVisits"),
     });
     setSending(false);
     if (problem) {
@@ -177,6 +178,7 @@ export default function Services({ standalone = false, content }: { standalone?:
               </label>
               <input hidden name="website" autoComplete="off" tabIndex={-1} aria-hidden />
             </fieldset>
+            <LinkVisits disabled={sending} />
             <p>Your brief and contact details go to my private inbox so I can reply.</p>
             {error && <p role="alert">{error}</p>}
             <button disabled={sending}>
