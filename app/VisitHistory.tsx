@@ -20,8 +20,17 @@ function observe(path: string) {
   const listeners = new AbortController();
   const { signal } = listeners;
   let flush = () => {};
-  async function start() {
-    if (!allowed() || (await send({ check: true }))?.status !== 200 || stopped || !allowed()) return;
+  let retry = 0;
+  async function start(attempt = 0) {
+    if (stopped || !allowed()) return;
+    const check = await send({ check: true });
+    if (stopped || !allowed()) return;
+    if (check?.status !== 200) {
+      if ((!check || check.status >= 500) && attempt < 2) {
+        retry = window.setTimeout(() => start(attempt + 1), 1500 * (attempt + 1));
+      }
+      return;
+    }
     if (!preference("portfolio_visitor")) setPreference("portfolio_visitor", crypto.randomUUID());
     const visitor = preference("portfolio_visitor");
     if (!visitor) return;
@@ -33,6 +42,7 @@ function observe(path: string) {
     function active() {
       return allowed() && visitor === preference("portfolio_visitor");
     }
+    let retries = 0;
     flush = () => {
       if (!active()) return;
       const duration = Math.floor((elapsed + (visible === null ? 0 : performance.now() - visible)) / 1000);
@@ -40,7 +50,12 @@ function observe(path: string) {
       if (previous === key) return;
       previous = key;
       void send({ session, duration, interactions }).then(response => {
-        if (!response?.ok && previous === key) previous = "";
+        if (stopped || previous !== key || response?.ok) return;
+        previous = "";
+        if ((!response || response.status >= 500) && retries < 2 && active()) {
+          window.clearTimeout(retry);
+          retry = window.setTimeout(() => flush(), 1500 * ++retries);
+        }
       });
     };
     function record(action: string) {
@@ -68,6 +83,7 @@ function observe(path: string) {
   return () => {
     stopped = true;
     clearTimeout(timer);
+    clearTimeout(retry);
     listeners.abort();
     flush();
   };

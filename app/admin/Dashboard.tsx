@@ -50,7 +50,7 @@ export default function Dashboard() {
     }
   }
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     const request = new AbortController();
     pending.current?.abort();
     pending.current = request;
@@ -72,7 +72,7 @@ export default function Dashboard() {
       }
     } catch {
       if (!request.signal.aborted) {
-        setReport(null);
+        if (!background) setReport(null);
         setMessage("Could not load visits. Check your connection and try again.");
       }
     } finally {
@@ -80,8 +80,22 @@ export default function Dashboard() {
     }
   }, []);
 
+  const showVisits = !!report && tab === "Visits";
   useEffect(() => {
-    const timer = window.setTimeout(load, 0);
+    if (!showVisits || busy) return;
+    const refresh = () => {
+      if (!document.hidden) void load(true);
+    };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [showVisits, busy, load]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => load(), 0);
     const restore = (event: PageTransitionEvent) => { if (event.persisted) void load(); };
     window.addEventListener("pageshow", restore);
     return () => {
@@ -111,7 +125,7 @@ export default function Dashboard() {
           {restricted && <>
             <p>Your account has standard access. Only admins can view analytics and messages.</p>
             <Link href="/">Return to portfolio <ArrowUpRight size={16} /></Link>
-            <button disabled={busy} onClick={load}>Check access again</button>
+            <button disabled={busy} onClick={() => load()}>Check access again</button>
           </>}
           {!restricted && !report && (busy ? <p role="status">Checking session...</p> : <EmailLogin onLogin={load} />)}
           {message && <p role="alert">{message}</p>}
@@ -122,7 +136,7 @@ export default function Dashboard() {
               <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>
             ))}
           </div>
-          {tab === "Website" ? <Editor checkAccess={load} /> : tab === "Inbox" ? <Inbox checkAccess={load} /> : <History report={report} busy={busy} refresh={load} />}
+          {tab === "Website" ? <Editor checkAccess={load} /> : tab === "Inbox" ? <Inbox checkAccess={load} /> : <History report={report} busy={busy} refresh={() => load()} />}
         </>}
       </div>
     </main>
@@ -191,7 +205,7 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
       </select>
       <button disabled={busy} onClick={refresh}><RefreshCw size={15} /> {busy ? "Refreshing…" : "Refresh"}</button>
     </div>
-    <p>Admin sessions are always excluded. The switch keeps this browser excluded after sign-out.</p>
+    <p>Visits refresh every 30 seconds while visible. Admin sessions are always excluded. The switch keeps this browser excluded after sign-out.</p>
     <div className={styles.metrics}>
       <div><small>Unique visitors</small><strong>{unique}</strong></div>
       <div><small>Returning visitors</small><strong>{returning.size}</strong></div>
