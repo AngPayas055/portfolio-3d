@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, RefreshCw } from "lucide-react";
 
+import { preference, setPreference, notifyPreferences } from "../preferences";
 import Editor from "./Editor";
 import Inbox from "./Inbox";
 import EmailLogin from "./EmailLogin";
 import styles from "./admin.module.css";
 
-type Visit = { at: string; session: string | null; browser: string; device: string };
+type Visit = { visitorId?: string; duration?: number; interactions?: string[]; at: string; session: string | null; browser: string; device: string };
 type Report = { expiresAt: number; total: number; visits: Visit[] };
 
 const timeZone = "Asia/Manila";
@@ -40,6 +41,7 @@ export default function Dashboard() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "logout" }),
       });
+      notifyPreferences("logout");
       if (!result.ok) throw new Error();
     } catch {
       setMessage("Could not confirm sign-out. Reconnect and try again.");
@@ -64,7 +66,10 @@ export default function Dashboard() {
       }
       if (!response.ok) throw new Error();
       const data = await response.json();
-      if (!request.signal.aborted) setReport(data);
+      if (!request.signal.aborted) {
+        notifyPreferences("admin");
+        setReport(data);
+      }
     } catch {
       if (!request.signal.aborted) {
         setReport(null);
@@ -133,11 +138,36 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
     const timer = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(timer);
   }, []);
+  const [excluded, setExcluded] = useState(() => preference("portfolio_exclude") === "1");
+  function toggle() {
+    setPreference("portfolio_exclude", excluded ? "" : "1");
+    setExcluded(preference("portfolio_exclude") === "1");
+    notifyPreferences();
+  }
   const days = Array.from({ length: 7 }, (_, i) => day.format(now - (6 - i) * 86400000));
   const visits = report.visits.filter(v =>
     (!device || v.device === device) && (!browser || v.browser === browser) &&
     (period === "all" || days.slice(-Number(period)).includes(day.format(new Date(v.at))))
   );
+  const first = new Map<string, Visit>();
+  for (const v of report.visits) if (v.visitorId) first.set(v.visitorId, v);
+  const groups = new Map<string, Visit[]>();
+  const returning = new Set<string>();
+  let seconds = 0, measured = 0;
+  visits.forEach((v, i) => {
+    const id = v.visitorId || "legacy-" + i;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id)!.push(v);
+    if (v.visitorId && first.get(id) !== v) returning.add(id);
+    if (v.duration != null) {
+      seconds += v.duration;
+      measured++;
+    }
+  });
+  const unique = [...groups.keys()].filter(id => first.has(id)).length;
+  function duration(s: number) {
+    return Math.floor(s / 60) + "m " + s % 60 + "s";
+  }
   const counts = days.map(d => visits.filter(v => day.format(new Date(v.at)) === d).length);
   const peak = Math.max(1, ...counts);
   const devices = Array.from(new Set(report.visits.map(v => v.device))).sort();
@@ -145,6 +175,7 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
 
   return <>
     <div className={styles.toolbar}>
+      <label><input type="checkbox" role="switch" checked={excluded} onChange={toggle} /> Exclude My Visits</label>
       <select aria-label="Period" value={period} onChange={e => setPeriod(e.target.value)}>
         <option value="all">All retained visits</option>
         <option value="7">Last 7 days</option>
@@ -160,13 +191,19 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
       </select>
       <button disabled={busy} onClick={refresh}><RefreshCw size={15} /> {busy ? "Refreshing…" : "Refresh"}</button>
     </div>
+    <p>Admin sessions are always excluded. The switch keeps this browser excluded after sign-out.</p>
+    <div className={styles.metrics}>
+      <div><small>Unique visitors</small><strong>{unique}</strong></div>
+      <div><small>Returning visitors</small><strong>{returning.size}</strong></div>
+      <div><small>Avg. session duration</small><strong>{measured ? duration(Math.round(seconds / measured)) : "N/A"}</strong></div>
+    </div>
     <div className={styles.panels}>
       <div>
-        <small>Lifetime page loads</small><strong>{report.total.toLocaleString()}</strong>
+        <small>Total visits &middot; lifetime</small><strong>{report.total.toLocaleString()}</strong>
         <small>Matching records</small><strong>{visits.length}</strong>
       </div>
       <div>
-        <small>Page loads · Last 7 days</small>
+        <small>Visits · Last 7 days</small>
         <div className={styles.chart}>
           {days.map((d, i) => <div key={d} title={d}>
             {counts[i]}<i style={{ height: 90 * counts[i] / peak }} />
@@ -185,15 +222,26 @@ function History({ report, busy, refresh }: { report: Report; busy: boolean; ref
         {!visits.length && <p>No matching devices</p>}
       </div>
     </div>
-    <p>Latest {report.visits.length} of up to 500 records · Manila time · Matching labels usually indicate the same tab. Reloads and bots count.</p>
+    <p>Manila time &middot; Each page load starts a visit. Visitor metrics use matching identified visits and visible time. Legacy records count only toward visits.</p>
     <div className={styles.scroll}>
       <table>
-        <thead><tr><th>Page loaded</th><th>Tab label</th><th>Browser</th><th>Device</th></tr></thead>
+        <thead><tr><th>Visitor / history</th><th>Visits</th><th>Latest visit</th><th>Device</th></tr></thead>
         <tbody>
-          {visits.map((v, i) => <tr key={i}>
-            <td>{timestamp.format(new Date(v.at))}</td><td><code>{v.session || "Ungrouped"}</code></td>
-            <td>{v.browser}</td><td>{v.device}</td>
-          </tr>)}
+          {[...groups].map(([key, rows]) => {
+            const latest = rows[0];
+            return <tr key={key}>
+              <td><details>
+                <summary>{latest.visitorId ? key.slice(0, 12) + " \u00b7 " + (returning.has(key) ? "Returning" : "New") : "Legacy"}</summary>
+                {rows.map((v, i) => <div key={i}>
+                  <b>{timestamp.format(new Date(v.at))} &middot; {v.browser} &middot; {v.device}</b>
+                  <div>{v.visitorId ? (first.get(key) === v ? "New" : "Returning") : "Legacy"} &middot; {v.duration == null ? "Duration unavailable" : duration(v.duration)} &middot; {v.session || "Ungrouped"}</div>
+                  <div>{v.interactions?.join(" \u2192 ")}</div>
+                </div>)}
+              </details></td>
+              <td>{rows.length}</td><td>{timestamp.format(new Date(latest.at))}</td>
+              <td>{latest.browser} &middot; {latest.device}</td>
+            </tr>;
+          })}
           {!visits.length && <tr><td colSpan={4}>No visits match these filters.</td></tr>}
         </tbody>
       </table>

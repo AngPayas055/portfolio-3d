@@ -15,3 +15,13 @@
 @import "./styles/themes.css";
 @import "./styles/loading.css";
 @import "./styles/refinements.css";
+
+.cookie-choice {
+  position: fixed; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 2147483646;
+  max-width: min(380px, calc(100vw - 24px)); color: #eef4ef; background: #111912f5;
+  border: 1px solid #465347; border-radius: 12px; font: 14px/1.5 system-ui;
+}
+.cookie-choice p { margin: 14px 16px 6px }
+.cookie-choice button { cursor: pointer; padding: 6px 12px; margin: 4px; border-radius: 8px; color: inherit }
+.cookie-choice p ~ button { background: #334238; margin: 6px 4px 12px 12px }
+.cookie-choice button:hover { background: #48594d }

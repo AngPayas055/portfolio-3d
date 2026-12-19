@@ -99,3 +99,9 @@
 .editor dialog :is(input, select, textarea) { width: 100%; min-width: 0; font-size: 16px }
 .editor footer { justify-content: flex-end }
 .editor footer button:last-child, .editor .toolbar button { background: var(--highlight); color: #101412 }
+
+.metrics { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)) }
+.metrics > div { background: #18201a; border: 1px solid var(--line); border-radius: 10px; padding: 18px }
+.toolbar input { accent-color: var(--highlight) }
+.scroll summary { cursor: pointer; color: var(--highlight) }
+.scroll details > div { white-space: normal; width: min(430px,70vw); border-top: 1px solid var(--line); padding: 12px 0 }

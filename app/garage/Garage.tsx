@@ -32,6 +32,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
     [sound, mute] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   function go(s: Stop) {
+    window.dispatchEvent(new CustomEvent("portfolio-section", { detail: s }));
     setActive(s);
     open("");
     tip("");
@@ -188,7 +189,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                       <button
                         key={c}
                         data-cue={cue === c}
-                        onClick={() => engine.current?.toggle(c)}
+                        data-visit="Car control" onClick={() => engine.current?.toggle(c)}
                       >
                         {c === "Lights" ? "Workshop lights" : c}
                       </button>

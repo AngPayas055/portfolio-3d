@@ -61,6 +61,29 @@ export async function PUT(request: NextRequest) {
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin ||
       request.headers.get("content-type") !== "application/json") return empty(403);
+  if (request.nextUrl.searchParams.get("view") === "track") {
+    const get = (name: string) => request.cookies.get(name)?.value;
+    if (get("portfolio_exclude") === "1" || get("portfolio_analytics") !== "yes") return empty(204);
+    const token = get(cookie);
+    const body = await request.text();
+    if (body.length > 1024) return empty(413);
+    if (!token && body === '{"check":true}') return empty(200);
+    const visitor = get("portfolio_visitor") ?? "";
+    try {
+      const response = await upstream("visits", {
+        method: "POST", body,
+        headers: {
+          Origin: request.nextUrl.origin, "Content-Type": "application/json",
+          "User-Agent": request.headers.get("user-agent") ?? "",
+          Cookie: "portfolio_analytics=yes; portfolio_visitor=" + encodeURIComponent(visitor),
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+      });
+      return empty(response.status);
+    } catch {
+      return empty(502);
+    }
+  }
   const payload = await request.json().catch(() => null);
   if (!payload || typeof payload.action !== "string") return empty(400);
   const { action, email, password, purpose, code } = payload;
