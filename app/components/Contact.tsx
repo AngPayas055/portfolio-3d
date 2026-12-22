@@ -26,7 +26,7 @@ export default function Contact({ items }: { items: Content["contact"] }) {
               const Icon = item.kind === "Email" ? Mail : item.kind === "CV" ? FileText :
                 item.label === "GitHub" ? Code2 : BriefcaseBusiness;
               return (
-                <a key={i} href={contactHref(item)} target="_blank" rel="noopener noreferrer">
+                <a key={i} data-visit="Contact link" href={contactHref(item)} target="_blank" rel="noopener noreferrer">
                   <Icon size={20} /> {item.label} <ArrowUpRight size={22} />
                 </a>
               );

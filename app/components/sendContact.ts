@@ -17,7 +17,10 @@ export async function sendContact(fields: Record<string, FormDataEntryValue>) {
       return "Too many messages. Please try again later or use the email link.";
     if (result.status === 400)
       return "Check your name, email address and message, then try again.";
-    if (result.ok) return "";
+    if (result.ok) {
+      window.dispatchEvent(new CustomEvent("portfolio-section", { detail: "Message sent" }));
+      return "";
+    }
   } catch {
     // A timeout can also occur after the server saved the message.
   }

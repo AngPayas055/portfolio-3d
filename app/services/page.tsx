@@ -1,4 +1,3 @@
-﻿import { CookiePreferences } from "../VisitHistory";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -27,7 +26,6 @@ export default async function ServicesPage() {
           <ArrowLeft size={17} /> Jhon Rey Mendiola · Portfolio
         </Link>
         <Services standalone content={content} />
-        <CookiePreferences />
       </div>
     </main>
   );

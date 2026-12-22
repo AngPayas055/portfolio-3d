@@ -1,4 +1,3 @@
-﻿import { CookiePreferences } from "../VisitHistory";
 import { useEffect, useState, useRef } from "react";
 import {
   Volume2,
@@ -119,7 +118,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
           <div className="garageTop">
             <button
               className="mark"
-              onClick={() => go("Home")}
+              data-section onClick={() => go("Home")}
               aria-label="Garage home"
             >
               JM<i>{"//"}</i>
@@ -129,7 +128,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                 <button
                   key={s}
                   aria-current={active === s ? "page" : undefined}
-                  onClick={() => go(s)}
+                  data-section onClick={() => go(s)}
                 >
                   {s}
                 </button>
@@ -137,14 +136,14 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
             </nav>
             <div className="tools">
               <button
-                aria-label="Ambient audio"
+                data-visit={sound ? "Audio off" : "Audio on"} aria-label="Ambient audio"
                 aria-pressed={sound}
                 onClick={ambient}
               >
                 {sound ? <Volume2 /> : <VolumeX />}
               </button>
               <button
-                aria-label="Graphics settings"
+                data-visit="Graphics settings" aria-label="Graphics settings"
                 onClick={() => open(panel === "graphics" ? "" : "graphics")}
               >
                 <SlidersHorizontal />
@@ -156,7 +155,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
               Graphics quality
               {["Low", "Medium", "High"].map((q, i) => (
                 <button
-                  key={q}
+                  key={q} data-visit={q}
                   aria-pressed={quality === i}
                   onClick={() => {
                     engine.current?.quality(i);
@@ -167,7 +166,6 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                   {q}
                 </button>
               ))}
-              <CookiePreferences />
             </div>
           )}
           {active === "Home" && (
@@ -191,7 +189,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                       <button
                         key={c}
                         data-cue={cue === c}
-                        data-visit="Car control" onClick={() => engine.current?.toggle(c)}
+                        data-visit={c} onClick={() => engine.current?.toggle(c)}
                       >
                         {c === "Lights" ? "Workshop lights" : c}
                       </button>
@@ -199,7 +197,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
                   </div>
                 )}
                 <button
-                  className="carBtn"
+                  className="carBtn" data-visit="Car controls"
                   aria-expanded={showMenu}
                   onClick={() => open(showMenu ? "" : "car")}
                 >
@@ -219,7 +217,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
               <button
                 aria-label="Back to garage"
                 className="closePanel"
-                onClick={() => go("Home")}
+                data-section onClick={() => go("Home")}
               >
                 <X />
               </button>
@@ -243,7 +241,7 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
             )}
             {cue && (
               <button
-                className="endTour"
+                className="endTour" data-visit="End intro"
                 onClick={() => engine.current?.stopTour()}
               >
                 End intro <X size={15} />
@@ -255,6 +253,38 @@ export default function Garage({ portfolio }: { portfolio: Portfolio | null }) {
     </main>
   );
 }
+
+// Run from the initial HTML even if the client bundle never starts.
+// A failed retry must still leave the visitor with a usable portfolio.
+const recoverStartup = `
+  (() => {
+    const loader = document.currentScript.parentElement;
+    const progress = loader.querySelector("progress");
+    setTimeout(() => {
+      if (!loader.isConnected || progress.value > 0) return;
+      const key = "garage-startup-retry";
+      try {
+        if (Date.now() - Number(sessionStorage.getItem(key)) > 60000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          location.reload();
+          return;
+        }
+      } catch {}
+      location.replace("/portfolio");
+    }, 5000);
+  })();
+`;
+
+const socketSearch = [
+  "Looking for the 10mm socket\u2026",
+  "Checking under the car\u2026",
+  "Found a 12mm. So close.",
+  "Shaking the toolbox\u2026",
+  "Who put a fork in here?",
+  "Checking my pockets\u2026",
+  "That's where my keys went!",
+  "Buying another 10mm\u2026",
+];
 
 function GarageLoader({
   target,
@@ -278,14 +308,20 @@ function GarageLoader({
   }, [percent, reveal]);
   return (
     <div className="load">
-      <div role="status">
-        {percent === 100
-          ? "Found it. Let’s roll!"
-          : "Looking for the 10mm socket…"}
+      <div className="socketSearch" role="status">
+        {percent === 100 ? "Found it. Let's roll!" : (
+          <>
+            <span className="sr-only">Loading garage</span>
+            {socketSearch.map((line, index) => (
+              <span key={line} aria-hidden="true" style={{ "--line": index } as React.CSSProperties}>{line}</span>
+            ))}
+          </>
+        )}
       </div>
       <progress aria-label="Loading garage" max={100} value={percent} />
       <strong aria-hidden="true">{percent}%</strong>
       <a className="standardLink" href="/portfolio">View standard portfolio</a>
+      <script dangerouslySetInnerHTML={{ __html: recoverStartup }} />
     </div>
   );
 }

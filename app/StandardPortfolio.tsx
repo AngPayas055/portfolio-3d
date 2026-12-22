@@ -1,6 +1,5 @@
 ﻿"use client";
 
-import { CookiePreferences } from "./VisitHistory";
 import Services from "./services/Services";
 import Link from "next/link";
 import { contactHref, type Content } from "./content";
@@ -17,7 +16,7 @@ export default function StandardPortfolio({ content, garageFailed }: Props) {
           <a href="#projects">Projects</a>
           <a href="#services">Services</a>
           <a href="#experience">Experience</a>
-          {cv && <a href={cv.value}>{cv.label}</a>}
+          {cv && <a data-visit="View CV" href={cv.value}>{cv.label}</a>}
           {contact.length > 0 && <a href="#contact">Contact</a>}
         </nav>
         <header className="py-14">
@@ -27,12 +26,12 @@ export default function StandardPortfolio({ content, garageFailed }: Props) {
           </h1>
           <p>I build web apps in Tacloban City, Philippines.</p>
           <div id="contact" className="mt-6 flex flex-wrap gap-5 text-[#ff956a]">
-            {contact.map((item, i) => <a key={i} href={contactHref(item)}>{item.label}</a>)}
+            {contact.map((item, i) => <a key={i} data-visit="Contact link" href={contactHref(item)}>{item.label}</a>)}
           </div>
           <div className="mt-6 text-sm text-gray-300">
             {garageFailed && <span role="status">The 3D garage couldn’t load. </span>}
              {garageFailed ? (
-              <button className="underline underline-offset-4" onClick={() => window.location.reload()}>Retry garage</button>
+              <button data-visit="Retry garage" className="underline underline-offset-4" onClick={() => window.location.reload()}>Retry garage</button>
             ) : (
               <Link href="/" prefetch={false}>Visit the 3D garage</Link>
             )}
@@ -53,7 +52,7 @@ export default function StandardPortfolio({ content, garageFailed }: Props) {
             {work.map((project) => (
               <article key={project.title} className="rounded-xl border border-white/15 bg-white/5 p-5">
                 <h3 className="text-xl font-bold">
-                  <a href={project.link}>{project.title} ↗</a>
+                  <a data-visit="Project link" href={project.link}>{project.title} ↗</a>
                 </h3>
                 <p className="my-4 leading-relaxed text-gray-300">{project.description}</p>
                 <p className="text-sm text-[#ff956a]">{project.tech.join(" · ")}</p>
@@ -72,7 +71,6 @@ export default function StandardPortfolio({ content, garageFailed }: Props) {
             </article>
           ))}
         </section>
-        <CookiePreferences />
       </div>
     </main>
   );

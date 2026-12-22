@@ -64,12 +64,11 @@ export async function POST(request: NextRequest) {
   const view = request.nextUrl.searchParams.get("view");
   if (view === "track" || view === "contact") {
     const get = (name: string) => request.cookies.get(name)?.value;
-    const allowed = get("portfolio_exclude") !== "1" && get("portfolio_analytics") === "yes";
+    const allowed = get("portfolio_exclude") !== "1" && get("portfolio_analytics") !== "no";
     if (view === "track" && !allowed) return empty(204);
     const token = get(cookie);
     const body = await request.text();
-    if (body.length > (view === "contact" ? 24576 : 1024)) return empty(413);
-    if (view === "track" && !token && body === '{"check":true}') return empty(200);
+    if (body.length > (view === "contact" ? 24576 : 2048)) return empty(413);
     const visitor = get("portfolio_visitor") ?? "";
     try {
       const response = await upstream(view === "contact" ? "contact" : "visits", {
@@ -77,7 +76,7 @@ export async function POST(request: NextRequest) {
         headers: {
           Origin: request.nextUrl.origin, "Content-Type": "application/json",
           "User-Agent": request.headers.get("user-agent") ?? "",
-          Cookie: allowed ? "portfolio_analytics=yes; portfolio_visitor=" + encodeURIComponent(visitor) : "",
+          Cookie: allowed && get("portfolio_analytics") === "yes" ? "portfolio_analytics=yes; portfolio_visitor=" + encodeURIComponent(visitor) : "",
           ...(token ? { Authorization: "Bearer " + token } : {}),
         },
       });

@@ -381,6 +381,22 @@
   color: var(--highlight);
 }
 
+/* Keep rotating even while the client bundle is still downloading. */
+.socketSearch {
+  display: grid;
+  align-items: center;
+  min-height: 2.5em;
+}
+.socketSearch [aria-hidden] {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  /* Only swap text, with no movement or fading in reduced-motion mode. */
+  animation: socketLine 12s step-end calc(var(--line) * 1.5s) infinite !important;
+}
+@keyframes socketLine {
+  0% { visibility: visible; }
+  12.5%, 100% { visibility: hidden; }
+}
 .load progress {
   width: min(78vw, 340px);
   height: 12px;

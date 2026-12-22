@@ -21,7 +21,7 @@ export default function Projects({ projects }: { projects: typeof defaults }) {
               <small>0{index + 1} / SELECTED PROJECT</small>
 
               <a
-                href={project.link}
+                data-visit="Project link" href={project.link}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open ${project.title}`}
@@ -33,7 +33,7 @@ export default function Projects({ projects }: { projects: typeof defaults }) {
             <div>
               <h3>
                 <a
-                  href={project.link}
+                  data-visit="Project link" href={project.link}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

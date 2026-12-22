@@ -397,6 +397,8 @@ export function GarageScene(canvas: HTMLCanvasElement, options: Options) {
     down = undefined;
     if (!click) return;
     const name = hit(e);
+    if (controls.includes(name) || name === "Solar")
+      window.dispatchEvent(new CustomEvent("portfolio-section", { detail: name }));
     if (name === "Aramyaw") options.go("Projects");
     else if (name === "Solar")
       options.tip("Solar inverter · DC battery power to AC");

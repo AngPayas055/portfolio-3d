@@ -28,7 +28,7 @@ export default function ContactForm() {
         <CheckCircle2 size={34} />
         <h3>Message received.</h3>
         <p>Thanks for getting in touch!</p>
-        <button type="button" onClick={() => setSent(false)}>Send another message</button>
+        <button data-visit="New message" type="button" onClick={() => setSent(false)}>Send another message</button>
       </div> : <form onSubmit={submit} method="post">
         <h3>Send a message<em>.</em></h3>
         <label>Your name
@@ -44,7 +44,7 @@ export default function ContactForm() {
         <LinkVisits disabled={sending} />
         <p>Your message and contact details go to my private inbox so I can reply.</p>
         {error && <p role="alert">{error}</p>}
-        <button disabled={sending}>{sending ? "Sending…" : "Send message"} <ArrowUpRight size={19} /></button>
+        <button data-visit="Send message" disabled={sending}>{sending ? "Sending…" : "Send message"} <ArrowUpRight size={19} /></button>
       </form>}
     </div>
   );

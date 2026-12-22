@@ -33,7 +33,7 @@ function Cards({ items, choose }: {
               <li key={item}><Check size={16} aria-hidden />{item}</li>
             ))}
           </ul>
-          <button type="button" onClick={() => choose(offer.name)}
+          <button data-visit="Choose offer" type="button" onClick={() => choose(offer.name)}
             aria-label={`Get a Quote for ${offer.name}`}>
             Get a Quote <ArrowDownRight size={18} aria-hidden />
           </button>
@@ -135,17 +135,17 @@ export default function Services({ standalone = false, content }: { standalone?:
           <span>In practice / League management</span>
           <h4>{example.title}</h4>
           <p>{example.description}</p>
-          <a href={example.link} target="_blank" rel="noopener noreferrer">Visit {example.title} <ArrowUpRight size={17} aria-hidden /></a>
+          <a data-visit="Project link" href={example.link} target="_blank" rel="noopener noreferrer">Visit {example.title} <ArrowUpRight size={17} aria-hidden /></a>
         </aside>
       )}
 
       <div id="enquiry" ref={enquiry} tabIndex={-1} className={s.enquiry} role="region" aria-label="Project enquiry">
         <h3>Tell me about your project</h3>
-        <p>Share your goals so I can assess the scope and prepare a quote. {email && <>You can also email <a href={"mailto:" + email}>{email}</a>.</>}</p>
+        <p>Share your goals so I can assess the scope and prepare a quote. {email && <>You can also email <a data-visit="Email link" href={"mailto:" + email}>{email}</a>.</>}</p>
         {notice ? (
           <div role="status">
             <CircleCheck aria-hidden /> {notice}
-            <button type="button" onClick={() => setNotice("")}>Send another enquiry</button>
+            <button data-visit="New enquiry" type="button" onClick={() => setNotice("")}>Send another enquiry</button>
           </div>
         ) : (
           <form method="post" onSubmit={submit} aria-busy={sending}>
@@ -160,7 +160,10 @@ export default function Services({ standalone = false, content }: { standalone?:
                 <input required name="email" type="email" autoComplete="email" maxLength={254} pattern=".+@.+\..+" />
               </label>
               <label>Service or package
-                <select required name="service" value={service} onChange={(e) => setService(e.target.value)}>
+                <select required name="service" value={service} onChange={(e) => {
+                  setService(e.target.value);
+                  window.dispatchEvent(new CustomEvent("portfolio-section", { detail: "Change service" }));
+                }}>
                   <option value="">Select a service</option>
                   {offers.map(({ name }) => <option key={name}>{name}</option>)}
                   <option>Other / Help me choose</option>
@@ -181,7 +184,7 @@ export default function Services({ standalone = false, content }: { standalone?:
             <LinkVisits disabled={sending} />
             <p>Your brief and contact details go to my private inbox so I can reply.</p>
             {error && <p role="alert">{error}</p>}
-            <button disabled={sending}>
+            <button data-visit="Send enquiry" disabled={sending}>
               {sending ? <>Sending… <LoaderCircle size={18} aria-hidden /></> : <>Send enquiry <ArrowUpRight size={18} aria-hidden /></>}
             </button>
           </form>
